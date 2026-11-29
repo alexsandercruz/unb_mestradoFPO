@@ -97,7 +97,10 @@
     "currentLoss": "Loss atual: {loss}",
     "targetLoss": "Meta da fase: ≤ {target}",
     "chartTitle": "Curva de Aprendizado (Loss por Época)",
-    "chartRewardTitle": "Recompensa por Episódio (Reforço)"
+    "chartRewardTitle": "Recompensa por Episódio (Reforço)",
+    "plateauTitle": "A loss empacou acima da meta.",
+    "plateauText": "Os neurônios ocultos podem ter começado parecidos demais (pesos simétricos) e aprendido a mesma coisa. Sorteie novos pesos iniciais para quebrar a simetria e treine de novo.",
+    "reshuffleBtn": "Sortear novos pesos iniciais e treinar de novo"
   },
   "arena": {
     "title": "4. Arena 2D — Simulação Determinística (30 ticks/s + Pixi.js)",

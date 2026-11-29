@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   ActivationFunction,
   DatasetSample,
@@ -27,6 +19,7 @@ import {
   TrainingStatus,
   clampEpochs,
   clampLearningRate,
+  isLossPlateau,
 } from './index';
 
 export interface ParamsPanelProps {
@@ -145,11 +138,11 @@ export function ParamsPanel({
     });
   };
 
-  const handleStartTraining = () => {
+  const handleStartTraining = (initialParams: NetworkParameters = latestParamsRef.current) => {
     setStatus('running');
     setCurrentEpoch(0);
     setLossHistory([]);
-    onTrainingStart?.(latestParamsRef.current);
+    onTrainingStart?.(initialParams);
     controllerRef.current?.start(
       topology,
       dataset,
@@ -161,10 +154,23 @@ export function ParamsPanel({
         weightInit,
         seed: 42,
       },
-      latestParamsRef.current,
+      initialParams,
       0,
     );
   };
+
+  // Sorteia pesos iniciais novos (quebrando a simetria) e treina de novo
+  const handleReshuffleAndTrain = () => {
+    controllerRef.current?.reset();
+    const strategy: WeightInitStrategy = weightInit === 'zeros' ? 'xavier' : weightInit;
+    if (strategy !== weightInit) onChangeWeightInit(strategy);
+    const fresh = initializeNetworkParameters(topology, strategy, 42);
+    onChangeParameters(fresh);
+    handleStartTraining(fresh);
+  };
+
+  const plateau =
+    status !== 'idle' && isLossPlateau(lossHistory, targetLoss, status === 'completed');
 
   const handlePauseTraining = () => {
     controllerRef.current?.pause();
@@ -450,7 +456,7 @@ export function ParamsPanel({
               type="button"
               className="primary-btn"
               data-testid="train-start-btn"
-              onClick={handleStartTraining}
+              onClick={() => handleStartTraining()}
             >
               ▶ {t.params.trainBtn}
             </button>
@@ -503,6 +509,22 @@ export function ParamsPanel({
         </div>
       </div>
 
+      {plateau && (
+        <div className="plateau-hint" role="status" data-testid="plateau-hint">
+          <p>
+            <strong>⚠ {t.params.plateauTitle}</strong> {t.params.plateauText}
+          </p>
+          <button
+            type="button"
+            className="primary-btn"
+            data-testid="reshuffle-train-btn"
+            onClick={handleReshuffleAndTrain}
+          >
+            🎲 {t.params.reshuffleBtn}
+          </button>
+        </div>
+      )}
+
       {/* Gráfico Recharts de Loss / Recompensa */}
       <div className="chart-box" data-testid="loss-chart-box">
         <h3>{isReinforcementLevel ? t.params.chartRewardTitle : t.params.chartTitle}</h3>
@@ -552,4 +574,3 @@ export function ParamsPanel({
     </section>
   );
 }
-

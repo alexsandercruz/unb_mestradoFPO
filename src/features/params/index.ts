@@ -27,6 +27,25 @@ export function clampEpochs(epochs: number): number {
 }
 
 /**
+ * Detecta treino "empacado": a loss ficou acima da meta e quase não caiu nas
+ * últimas épocas (ex.: XOR preso num mínimo local por pesos iniciais simétricos).
+ */
+export function isLossPlateau(
+  history: LossPoint[],
+  targetLoss: number,
+  finished: boolean,
+  window = 60,
+): boolean {
+  if (history.length === 0) return false;
+  const last = history[history.length - 1].loss;
+  if (last <= targetLoss) return false;
+  if (finished) return true;
+  if (history.length < window) return false;
+  const before = history[history.length - window].loss;
+  return before - last < Math.max(0.002, before * 0.02);
+}
+
+/**
  * Gerenciador de sessão de treino que usa Web Worker no navegador
  * e fallback assíncrono não-bloqueante em ambientes de teste (jsdom) sem Worker nativo.
  */

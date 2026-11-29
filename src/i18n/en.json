@@ -97,7 +97,10 @@
     "currentLoss": "Current loss: {loss}",
     "targetLoss": "Level target: ≤ {target}",
     "chartTitle": "Learning Curve (Loss per Epoch)",
-    "chartRewardTitle": "Reward per Episode (Reinforcement)"
+    "chartRewardTitle": "Reward per Episode (Reinforcement)",
+    "plateauTitle": "The loss got stuck above the target.",
+    "plateauText": "The hidden neurons may have started too similar (symmetric weights) and learned the same thing. Draw new initial weights to break the symmetry and train again.",
+    "reshuffleBtn": "Draw new initial weights and train again"
   },
   "arena": {
     "title": "4. 2D Arena — Deterministic Simulation (30 ticks/s + Pixi.js)",
