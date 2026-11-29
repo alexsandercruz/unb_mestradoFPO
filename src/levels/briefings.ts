@@ -27,7 +27,7 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'O peso w diz o quanto a entrada importa. O bias b desloca o ponto de disparo: é ele que define o que conta como "perto".',
       ],
       whatsNew:
-        'Quatro caixas em sequência. Pular cedo demais faz o robô cair em cima da caixa; não pular faz ele bater de frente.',
+        'Um percurso longo, com a câmera acompanhando o robô: caixas, espinhos e buracos (é preciso pular) e lasers no teto (pular ali é fatal). Pular cedo demais cai na armadilha; pular o tempo todo esbarra no laser.',
       tip: 'Olhe as trajetórias de morte: o ponto onde o robô falha mostra se o limiar está cedo ou tarde demais.',
     },
     en: {
@@ -40,7 +40,7 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'The weight w says how much the input matters. The bias b shifts the firing point: it defines what counts as "close".',
       ],
       whatsNew:
-        'Four boxes in a row. Jumping too early lands the robot on top of a box; not jumping makes it crash head-on.',
+        'A long course, with the camera following the robot: boxes, spikes and pits (you must jump) and ceiling lasers (jumping there is fatal). Jumping too early lands in the trap; jumping all the time hits the laser.',
       tip: 'Watch the death trajectories: where the robot fails tells you whether the threshold is too early or too late.',
     },
   },
@@ -51,11 +51,11 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'Com duas entradas, um neurônio traça uma reta que separa os casos "sim" dos casos "não". O bias move essa reta.',
       formula: 'z = w₁ · x₁ + w₂ · x₂ + b',
       paragraphs: [
-        'Agora a porta só abre com a combinação certa de botões acesos, como uma porta lógica E (AND) ou OU (OR).',
+        'Agora cada estação acende uma combinação de botões e o robô precisa responder como uma porta lógica OU (OR): pular quando pelo menos um botão está aceso.',
         'Com os mesmos pesos, mudar apenas o bias transforma um OU em um E: ele decide quantos botões precisam estar acesos para a soma passar de zero.',
       ],
       whatsNew:
-        'Uma porta lógica com 2 botões, testada nos 4 casos (00, 01, 10, 11), com caixas baixas no caminho.',
+        'Doze estações em sequência. Cada uma acende 2 botões (00, 01, 10 ou 11): se a porta OU der 1, há um muro, buraco ou espinho; se der 0, há um laser no teto. Errar um caso da tabela-verdade é morrer naquela estação.',
       tip: 'Pense na tabela-verdade: o caso 00 precisa ficar abaixo de zero e os casos verdadeiros, acima.',
     },
     en: {
@@ -64,11 +64,11 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'With two inputs, a neuron draws a line that separates the "yes" cases from the "no" cases. The bias moves that line.',
       formula: 'z = w₁ · x₁ + w₂ · x₂ + b',
       paragraphs: [
-        'Now the door only opens with the right combination of lit buttons, like an AND or an OR logic gate.',
+        'Now each station lights a combination of buttons and the robot must answer like an OR logic gate: jump when at least one button is lit.',
         'With the same weights, changing only the bias turns an OR into an AND: it decides how many buttons must be lit for the sum to cross zero.',
       ],
       whatsNew:
-        'A logic gate with 2 buttons, tested on all 4 cases (00, 01, 10, 11), with low boxes along the way.',
+        'Twelve stations in a row. Each one lights 2 buttons (00, 01, 10 or 11): if the OR gate gives 1 there is a wall, pit or spike; if it gives 0 there is a ceiling laser. Getting one truth-table case wrong means dying at that station.',
       tip: 'Think of the truth table: case 00 must stay below zero and the true cases above it.',
     },
   },
@@ -82,7 +82,8 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'No corredor sinuoso o robô lê três sensores ao mesmo tempo e escolhe entre três ações: andar, virar à esquerda ou virar à direita.',
         'Um neurônio por ação não basta. A camada oculta aprende sinais como "parede muito à esquerda" ou "caminho livre à frente".',
       ],
-      whatsNew: 'Um corredor com paredes que serpenteiam. Encostar na parede encerra a tentativa.',
+      whatsNew:
+        'Um corredor longo com paredes que serpenteiam, pilares, serras e poças de lava junto às paredes. Encostar em qualquer um encerra a tentativa.',
       tip: 'Treine e compare as trajetórias de épocas diferentes: elas mostram a rede aprendendo a fazer a curva.',
     },
     en: {
@@ -94,7 +95,8 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'In the winding corridor the robot reads three sensors at once and chooses between three actions: walk, turn left or turn right.',
         'One neuron per action is not enough. The hidden layer learns signals like "wall too close on the left" or "clear path ahead".',
       ],
-      whatsNew: 'A corridor with winding walls. Touching a wall ends the attempt.',
+      whatsNew:
+        'A long corridor with winding walls, pillars, saws and lava pools along the walls. Touching any of them ends the attempt.',
       tip: 'Train and compare trajectories from different epochs: they show the network learning to take the curve.',
     },
   },
@@ -108,7 +110,8 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'A porta agora abre apenas quando exatamente um botão está aceso. Tente traçar uma reta que separe 01 e 10 de 00 e 11: é impossível.',
         'Com dois neurônios ocultos, um detecta "pelo menos um aceso" (OU) e o outro "os dois acesos" (E); a saída combina "OU e não E". A retropropagação distribui o erro da saída para ajustar os pesos de todas as camadas.',
       ],
-      whatsNew: 'Uma porta XOR. Ajustar à mão fica difícil: é hora de confiar no treino.',
+      whatsNew:
+        'Doze estações XOR: pule só quando exatamente um botão estiver aceso. Com 0 ou 2 acesos há um laser no teto. Ajustar à mão fica difícil: é hora de confiar no treino.',
       tip: 'Se a perda empacar, mude a inicialização de pesos: neurônios ocultos idênticos aprendem a mesma coisa.',
     },
     en: {
@@ -120,7 +123,8 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'The door now opens only when exactly one button is lit. Try drawing a line that separates 01 and 10 from 00 and 11: it is impossible.',
         'With two hidden neurons, one detects "at least one lit" (OR) and the other "both lit" (AND); the output combines "OR and not AND". Backpropagation spreads the output error to adjust the weights of every layer.',
       ],
-      whatsNew: 'An XOR door. Hand-tuning gets hard: time to trust training.',
+      whatsNew:
+        'Twelve XOR stations: jump only when exactly one button is lit. With 0 or 2 lit there is a ceiling laser. Hand-tuning gets hard: time to trust training.',
       tip: 'If the loss gets stuck, change the weight initialization: identical hidden neurons learn the same thing.',
     },
   },
@@ -135,7 +139,7 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'Cada tentativa fracassada é informação: a trajetória de morte mostra onde a política atual falha e o que precisa mudar.',
       ],
       whatsNew:
-        'Um labirinto em zigue-zague com 5 barreiras e um sensor novo: o ângulo até o alvo.',
+        'Um labirinto longo em zigue-zague com barreiras, serras e lava, e um sensor novo: o ângulo até o alvo. Uma política pouco treinada vira devagar demais e bate nas serras.',
       tip: 'Acompanhe a curva de recompensa e as trajetórias por época: a política vai chegando cada vez mais longe.',
     },
     en: {
@@ -147,7 +151,8 @@ export const LEVEL_BRIEFINGS: Record<number, Localized<LevelBriefing>> = {
         'In the maze nobody says which action is right at each point, only whether the result was good or bad.',
         'Every failed attempt is information: the death trajectory shows where the current policy fails and what needs to change.',
       ],
-      whatsNew: 'A zig-zag maze with 5 barriers and a new sensor: the angle to the goal.',
+      whatsNew:
+        'A long zig-zag maze with barriers, saws and lava, and a new sensor: the angle to the goal. An under-trained policy turns too slowly and hits the saws.',
       tip: 'Follow the reward curve and the per-epoch trajectories: the policy gets further each time.',
     },
   },

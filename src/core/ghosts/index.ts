@@ -4,7 +4,7 @@ import {
   NetworkTopology,
   countHiddenNeurons,
 } from '../nn-core';
-import { ArenaMapConfig, EpisodeOutcome, SimulationEpisodeResult } from '../simulation';
+import { ArenaMapConfig, DeathCause, EpisodeOutcome, SimulationEpisodeResult } from '../simulation';
 
 /**
  * "Trajetórias de morte" (estilo Super Meat Boy): cada tentativa anterior do usuário
@@ -50,6 +50,11 @@ export interface GhostRun {
   progress: number;
   /** estado da porta no último tick (fases 2 e 4) */
   doorOpen: boolean;
+  /** armadilha que matou o robô */
+  deathCause?: DeathCause;
+  /** estações lógicas superadas / total (fases 2 e 4) */
+  stationsCleared: number;
+  stationsTotal: number;
   /** mudanças em relação à tentativa anterior (source = attempt) */
   changes: GhostChange[];
   /** chave para agrupar retratos de treino com trajetória idêntica */
@@ -155,8 +160,13 @@ function baseGhost(
   config: GhostConfig,
 ): Omit<GhostRun, 'id' | 'source' | 'changes'> {
   const last = episode.frames[episode.frames.length - 1];
+  const lastX = last?.x ?? arena.startX;
+  const stations = arena.obstacles.filter((o) => o.station);
   return {
     outcome: episode.outcome,
+    deathCause: episode.deathCause,
+    stationsCleared: stations.filter((o) => o.x + o.width / 2 < lastX).length,
+    stationsTotal: stations.length,
     points: toPoints(episode),
     progress: computeProgress(arena, last?.x ?? arena.startX),
     doorOpen: last?.doorOpen ?? false,

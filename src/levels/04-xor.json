@@ -6,58 +6,265 @@
     "en": "4. The XOR"
   },
   "challenge": {
-    "pt-BR": "Superar 3 obstáculos e abrir a porta XOR (exatamente 1 sensor ativo)",
-    "en": "Clear 3 obstacles and open the XOR gate (exactly 1 active sensor)"
+    "pt-BR": "Atravessar 12 estações XOR (exatamente 1 botão aceso = pular; 0 ou 2 acesos = laser no teto)",
+    "en": "Cross 12 XOR stations (exactly 1 lit button = jump; 0 or 2 lit = ceiling laser)"
   },
   "concept": {
     "pt-BR": "Por que um neurônio só não basta; treino por backpropagation",
     "en": "Why a single neuron is not enough; training via backpropagation"
   },
-  "allowedInputs": ["dist_front", "floor_light"],
-  "allowedOutputs": ["jump"],
+  "allowedInputs": [
+    "dist_front",
+    "floor_light"
+  ],
+  "allowedOutputs": [
+    "jump"
+  ],
   "maxHiddenLayers": 1,
   "maxHiddenNeurons": 4,
   "idealHiddenNeurons": 2,
   "defaultActivation": "tanh",
   "targetLoss": 0.05,
   "idealTopology": {
-    "inputs": ["dist_front", "floor_light"],
+    "inputs": [
+      "dist_front",
+      "floor_light"
+    ],
     "hidden": [
       [
-        { "id": "h1", "activation": "tanh" },
-        { "id": "h2", "activation": "tanh" }
+        {
+          "id": "h1",
+          "activation": "tanh"
+        },
+        {
+          "id": "h2",
+          "activation": "tanh"
+        }
       ]
     ],
-    "outputs": ["jump"],
+    "outputs": [
+      "jump"
+    ],
     "links": [
-      ["dist_front", "h1"],
-      ["floor_light", "h1"],
-      ["dist_front", "h2"],
-      ["floor_light", "h2"],
-      ["h1", "jump"],
-      ["h2", "jump"]
+      [
+        "dist_front",
+        "h1"
+      ],
+      [
+        "floor_light",
+        "h1"
+      ],
+      [
+        "dist_front",
+        "h2"
+      ],
+      [
+        "floor_light",
+        "h2"
+      ],
+      [
+        "h1",
+        "jump"
+      ],
+      [
+        "h2",
+        "jump"
+      ]
     ]
   },
   "dataset": [
-    { "inputs": [0, 0], "targets": [0] },
-    { "inputs": [0, 1], "targets": [1] },
-    { "inputs": [1, 0], "targets": [1] },
-    { "inputs": [1, 1], "targets": [0] }
+    {
+      "inputs": [
+        0,
+        0
+      ],
+      "targets": [
+        0
+      ]
+    },
+    {
+      "inputs": [
+        0,
+        1
+      ],
+      "targets": [
+        1
+      ]
+    },
+    {
+      "inputs": [
+        1,
+        0
+      ],
+      "targets": [
+        1
+      ]
+    },
+    {
+      "inputs": [
+        1,
+        1
+      ],
+      "targets": [
+        0
+      ]
+    }
   ],
   "arena": {
     "mode": "xor_gate",
-    "width": 600,
+    "width": 2885,
     "height": 260,
     "startX": 45,
     "startY": 180,
     "startAngleDeg": 0,
-    "targetX": 555,
+    "targetX": 2825,
     "targetY": 180,
-    "maxTicks": 120,
+    "maxTicks": 527,
     "obstacles": [
-      { "id": "xor-box-1", "x": 165, "y": 165, "width": 26, "height": 30, "lowObstacle": true },
-      { "id": "xor-box-2", "x": 275, "y": 163, "width": 28, "height": 32, "lowObstacle": true },
-      { "id": "xor-box-3", "x": 375, "y": 165, "width": 26, "height": 30, "lowObstacle": true }
+      {
+        "id": "station-1-wall",
+        "kind": "wall",
+        "x": 260,
+        "y": 149,
+        "width": 24,
+        "height": 46,
+        "station": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "station-2-ceiling",
+        "kind": "ceiling",
+        "x": 475,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "station-3-pit",
+        "kind": "pit",
+        "x": 690,
+        "y": 195,
+        "width": 30,
+        "height": 0,
+        "station": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "station-4-ceiling",
+        "kind": "ceiling",
+        "x": 905,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "station-5-ceiling",
+        "kind": "ceiling",
+        "x": 1120,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "station-6-spike",
+        "kind": "spike",
+        "x": 1335,
+        "y": 179,
+        "width": 30,
+        "height": 16,
+        "station": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "station-7-wall",
+        "kind": "wall",
+        "x": 1550,
+        "y": 149,
+        "width": 24,
+        "height": 46,
+        "station": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "station-8-ceiling",
+        "kind": "ceiling",
+        "x": 1765,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "station-9-ceiling",
+        "kind": "ceiling",
+        "x": 1980,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "station-10-pit",
+        "kind": "pit",
+        "x": 2195,
+        "y": 195,
+        "width": 30,
+        "height": 0,
+        "station": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "station-11-spike",
+        "kind": "spike",
+        "x": 2410,
+        "y": 179,
+        "width": 30,
+        "height": 16,
+        "station": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "station-12-ceiling",
+        "kind": "ceiling",
+        "x": 2625,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          1,
+          1
+        ]
+      }
     ]
   },
   "tutorial": {

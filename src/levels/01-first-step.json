@@ -6,8 +6,8 @@
     "en": "1. First Step"
   },
   "challenge": {
-    "pt-BR": "Saltar sequência de 4 caixas ajustando o peso e o limiar (bias)",
-    "en": "Jump over a sequence of 4 boxes by tuning weight and threshold (bias)"
+    "pt-BR": "Atravessar um percurso longo com caixas, espinhos, buracos e lasers no teto ajustando o peso e o limiar (bias)",
+    "en": "Cross a long course with boxes, spikes, pits and ceiling lasers by tuning weight and threshold (bias)"
   },
   "concept": {
     "pt-BR": "Neurônio único, peso e limiar (Perceptron)",
@@ -91,58 +91,202 @@
   ],
   "arena": {
     "mode": "box_jump",
-    "width": 600,
+    "width": 3000,
     "height": 260,
     "startX": 45,
     "startY": 180,
     "startAngleDeg": 0,
-    "targetX": 555,
+    "targetX": 2950,
     "targetY": 180,
-    "maxTicks": 120,
+    "maxTicks": 540,
     "obstacles": [
       {
         "id": "box-1",
-        "x": 150,
+        "kind": "box",
+        "x": 200,
         "y": 165,
         "width": 26,
-        "height": 30,
-        "lowObstacle": true
+        "height": 30
       },
       {
         "id": "box-2",
-        "x": 260,
-        "y": 161,
+        "kind": "box",
+        "x": 340,
+        "y": 165,
         "width": 28,
-        "height": 34,
-        "lowObstacle": true
+        "height": 30
       },
       {
-        "id": "box-3",
-        "x": 370,
+        "id": "spike-3",
+        "kind": "spike",
+        "x": 480,
+        "y": 179,
+        "width": 30,
+        "height": 16
+      },
+      {
+        "id": "ceiling-4",
+        "kind": "ceiling",
+        "x": 610,
+        "y": 0,
+        "width": 50,
+        "height": 128
+      },
+      {
+        "id": "pit-5",
+        "kind": "pit",
+        "x": 730,
+        "y": 195,
+        "width": 28,
+        "height": 0
+      },
+      {
+        "id": "box-6",
+        "kind": "box",
+        "x": 850,
         "y": 165,
         "width": 26,
-        "height": 30,
-        "lowObstacle": true
+        "height": 30
       },
       {
-        "id": "box-4",
-        "x": 475,
-        "y": 161,
+        "id": "spike-7",
+        "kind": "spike",
+        "x": 970,
+        "y": 179,
+        "width": 32,
+        "height": 16
+      },
+      {
+        "id": "ceiling-8",
+        "kind": "ceiling",
+        "x": 1095,
+        "y": 0,
+        "width": 60,
+        "height": 128
+      },
+      {
+        "id": "pit-9",
+        "kind": "pit",
+        "x": 1220,
+        "y": 195,
         "width": 30,
-        "height": 34,
-        "lowObstacle": true
+        "height": 0
+      },
+      {
+        "id": "box-10",
+        "kind": "box",
+        "x": 1340,
+        "y": 165,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "id": "box-11",
+        "kind": "box",
+        "x": 1460,
+        "y": 165,
+        "width": 26,
+        "height": 30
+      },
+      {
+        "id": "spike-12",
+        "kind": "spike",
+        "x": 1580,
+        "y": 179,
+        "width": 30,
+        "height": 16
+      },
+      {
+        "id": "ceiling-13",
+        "kind": "ceiling",
+        "x": 1705,
+        "y": 0,
+        "width": 56,
+        "height": 128
+      },
+      {
+        "id": "pit-14",
+        "kind": "pit",
+        "x": 1830,
+        "y": 195,
+        "width": 28,
+        "height": 0
+      },
+      {
+        "id": "spike-15",
+        "kind": "spike",
+        "x": 1950,
+        "y": 179,
+        "width": 30,
+        "height": 16
+      },
+      {
+        "id": "box-16",
+        "kind": "box",
+        "x": 2070,
+        "y": 165,
+        "width": 28,
+        "height": 30
+      },
+      {
+        "id": "ceiling-17",
+        "kind": "ceiling",
+        "x": 2195,
+        "y": 0,
+        "width": 60,
+        "height": 128
+      },
+      {
+        "id": "pit-18",
+        "kind": "pit",
+        "x": 2320,
+        "y": 195,
+        "width": 30,
+        "height": 0
+      },
+      {
+        "id": "box-19",
+        "kind": "box",
+        "x": 2440,
+        "y": 165,
+        "width": 26,
+        "height": 30
+      },
+      {
+        "id": "spike-20",
+        "kind": "spike",
+        "x": 2560,
+        "y": 179,
+        "width": 32,
+        "height": 16
+      },
+      {
+        "id": "ceiling-21",
+        "kind": "ceiling",
+        "x": 2680,
+        "y": 0,
+        "width": 50,
+        "height": 128
+      },
+      {
+        "id": "pit-22",
+        "kind": "pit",
+        "x": 2800,
+        "y": 195,
+        "width": 28,
+        "height": 0
       }
     ]
   },
   "tutorial": {
     "pt-BR": [
       "Passo 1 (Faça primeiro): Conecte o sensor 'Distância à frente' à ação 'Pular'. Os pesos iniciais começam descalibrados!",
-      "Passo 2 (Ajuste Pesos ou Treine): Ajuste manualmente w(dist_front→jump) acima de +2,0 e bias(jump) próximo de −1,0 (ou clique em 'Treinar Rede') para vencer as 4 caixas.",
+      "Passo 2 (Ajuste Pesos ou Treine): Ajuste manualmente w(dist_front→jump) acima de +2,0 e bias(jump) próximo de −1,0 (ou clique em 'Treinar Rede'). Pular cedo demais cai na armadilha; pular o tempo todo esbarra nos lasers do teto.",
       "Conceito revelado — Perceptron: Um neurônio multiplica a entrada pelo peso (w), soma o limiar (bias b) e só dispara quando a soma ultrapassa zero!"
     ],
     "en": [
       "Step 1 (Do first): Connect the 'Distance front' sensor to the 'Jump' action. Initial weights start untuned!",
-      "Step 2 (Tune Weights or Train): Manually tune w(dist_front→jump) above +2.0 and bias(jump) near −1.0 (or click 'Train Network') to clear all 4 boxes.",
+      "Step 2 (Tune Weights or Train): Manually tune w(dist_front→jump) above +2.0 and bias(jump) near −1.0 (or click 'Train Network'). Jumping too early lands in the trap; jumping all the time hits the ceiling lasers.",
       "Concept unlocked — Perceptron: A neuron multiplies input by weight (w), adds bias (b), and only fires when the sum crosses zero!"
     ]
   }

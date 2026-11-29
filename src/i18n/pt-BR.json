@@ -111,10 +111,24 @@
     "outcomeRunning": "Executando episódio...",
     "outcomeReplay": "Reproduzindo Replay...",
     "outcomeSuccess": "Desafio Superado! O robô alcançou o alvo!",
-    "outcomeCollision": "Falha: O robô colidiu com um obstáculo ou porta fechada.",
+    "outcomeCollision": "Falha: o robô não sobreviveu",
     "outcomeTimeout": "Tempo esgotado antes de alcançar o alvo.",
     "sensorsTelemetry": "Leitura dos Sensores (Tick Atual)",
-    "actionsTelemetry": "Decisão da Rede (Saídas)"
+    "actionsTelemetry": "Decisão da Rede (Saídas)",
+    "minimapLabel": "Mapa da fase inteira: clique para mover a câmera",
+    "deathCauses": {
+      "box": "bateu numa caixa",
+      "spike": "caiu nos espinhos",
+      "pit": "caiu no buraco",
+      "wall": "bateu no muro (precisava pular)",
+      "ceiling": "atingido pelo laser do teto (pulou na hora errada)",
+      "pillar": "bateu num pilar",
+      "lava": "caiu na lava",
+      "saw": "atingido pela serra",
+      "barrier": "bateu numa barreira",
+      "corridor_wall": "bateu na parede do corredor",
+      "arena_edge": "saiu da arena"
+    }
   },
   "persistence": {
     "savedNetworksTitle": "Redes Salvas na Nuvem (Firestore RF-09: {count} / 10 nesta fase)",
@@ -294,6 +308,7 @@
     "changeUseBiasOff": "bias desligado",
     "changeHidden": "neurônios ocultos {from}→{to}",
     "changeLinks": "cabos {from}→{to}",
-    "moreChanges": "+{n} ajustes"
+    "moreChanges": "+{n} ajustes",
+    "stations": "estações {done}/{total}"
   }
 }

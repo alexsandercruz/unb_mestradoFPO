@@ -6,61 +6,250 @@
     "en": "2. Logic Gate"
   },
   "challenge": {
-    "pt-BR": "Superar 3 barreiras de sensores e abrir a porta lógica (AND / OR)",
-    "en": "Clear 3 sensor barriers and open the logic gate (AND / OR)"
+    "pt-BR": "Atravessar 12 estações lógicas OU (OR): pular muros, buracos e espinhos e não pular sob os lasers",
+    "en": "Cross 12 OR logic stations: jump over walls, pits and spikes and stay down under the lasers"
   },
   "concept": {
     "pt-BR": "Bias e separação linear",
     "en": "Bias and linear separation"
   },
-  "allowedInputs": ["dist_front", "floor_light"],
-  "allowedOutputs": ["jump"],
+  "allowedInputs": [
+    "dist_front",
+    "floor_light"
+  ],
+  "allowedOutputs": [
+    "jump"
+  ],
   "maxHiddenLayers": 1,
   "maxHiddenNeurons": 1,
   "idealHiddenNeurons": 0,
   "defaultActivation": "sigmoid",
   "targetLoss": 0.05,
   "idealTopology": {
-    "inputs": ["dist_front", "floor_light"],
+    "inputs": [
+      "dist_front",
+      "floor_light"
+    ],
     "hidden": [],
-    "outputs": ["jump"],
+    "outputs": [
+      "jump"
+    ],
     "links": [
-      ["dist_front", "jump"],
-      ["floor_light", "jump"]
+      [
+        "dist_front",
+        "jump"
+      ],
+      [
+        "floor_light",
+        "jump"
+      ]
     ]
   },
   "dataset": [
-    { "inputs": [0, 0], "targets": [0] },
-    { "inputs": [0, 1], "targets": [1] },
-    { "inputs": [1, 0], "targets": [1] },
-    { "inputs": [1, 1], "targets": [1] }
+    {
+      "inputs": [
+        0,
+        0
+      ],
+      "targets": [
+        0
+      ]
+    },
+    {
+      "inputs": [
+        0,
+        1
+      ],
+      "targets": [
+        1
+      ]
+    },
+    {
+      "inputs": [
+        1,
+        0
+      ],
+      "targets": [
+        1
+      ]
+    },
+    {
+      "inputs": [
+        1,
+        1
+      ],
+      "targets": [
+        1
+      ]
+    }
   ],
   "arena": {
     "mode": "logic_gate_and_or",
-    "width": 600,
+    "width": 2885,
     "height": 260,
     "startX": 45,
     "startY": 180,
     "startAngleDeg": 0,
-    "targetX": 555,
+    "targetX": 2825,
     "targetY": 180,
-    "maxTicks": 120,
+    "maxTicks": 527,
     "obstacles": [
-      { "id": "lg-box-1", "x": 165, "y": 165, "width": 26, "height": 30, "lowObstacle": true },
-      { "id": "lg-box-2", "x": 275, "y": 163, "width": 28, "height": 32, "lowObstacle": true },
-      { "id": "lg-box-3", "x": 375, "y": 165, "width": 26, "height": 30, "lowObstacle": true }
+      {
+        "id": "station-1-wall",
+        "kind": "wall",
+        "x": 260,
+        "y": 149,
+        "width": 24,
+        "height": 46,
+        "station": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "station-2-ceiling",
+        "kind": "ceiling",
+        "x": 475,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "station-3-pit",
+        "kind": "pit",
+        "x": 690,
+        "y": 195,
+        "width": 30,
+        "height": 0,
+        "station": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "station-4-spike",
+        "kind": "spike",
+        "x": 905,
+        "y": 179,
+        "width": 30,
+        "height": 16,
+        "station": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "station-5-ceiling",
+        "kind": "ceiling",
+        "x": 1120,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "station-6-wall",
+        "kind": "wall",
+        "x": 1335,
+        "y": 149,
+        "width": 24,
+        "height": 46,
+        "station": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "station-7-pit",
+        "kind": "pit",
+        "x": 1550,
+        "y": 195,
+        "width": 30,
+        "height": 0,
+        "station": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "station-8-ceiling",
+        "kind": "ceiling",
+        "x": 1765,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "station-9-spike",
+        "kind": "spike",
+        "x": 1980,
+        "y": 179,
+        "width": 30,
+        "height": 16,
+        "station": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "station-10-wall",
+        "kind": "wall",
+        "x": 2195,
+        "y": 149,
+        "width": 24,
+        "height": 46,
+        "station": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "station-11-ceiling",
+        "kind": "ceiling",
+        "x": 2410,
+        "y": 0,
+        "width": 70,
+        "height": 128,
+        "station": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": "station-12-pit",
+        "kind": "pit",
+        "x": 2625,
+        "y": 195,
+        "width": 30,
+        "height": 0,
+        "station": [
+          0,
+          1
+        ]
+      }
     ]
   },
   "tutorial": {
     "pt-BR": [
       "Passo 1 (Faça primeiro): Ligue os 2 sensores ('Distância à frente' e 'Cor do chão') à saída 'Pular' (rede 2 → 1).",
-      "Passo 2 (Calibre os Pesos e o Bias): Ajuste pesos positivos fortes (+3,0) e um bias negativo (−1,8 a −2,5) ou treine a rede por 150+ épocas para saltar as 3 barreiras e destravar a porta.",
-      "Conceito revelado — Separação Linear: Uma única reta (definida pelos 2 pesos e pelo bias) separa perfeitamente os estados das portas AND e OR!"
+      "Passo 2 (Calibre os Pesos e o Bias): Cada estação acende 2 botões. Se a porta OU der 1, há um muro, buraco ou espinho (pule); se der 0, há um laser no teto (não pule). Use pesos positivos fortes (+3,0) e bias negativo (−1,8 a −2,5) ou treine a rede.",
+      "Conceito revelado — Separação Linear: Uma única reta (definida pelos 2 pesos e pelo bias) separa os casos em que a porta OU dá 1 dos casos em que dá 0!"
     ],
     "en": [
       "Step 1 (Do first): Connect both sensors ('Distance front' and 'Floor light') to 'Jump' (2 → 1 network).",
-      "Step 2 (Calibrate Weights & Bias): Set strong positive weights (+3.0) and a negative bias (−1.8 to −2.5) or train for 150+ epochs to clear the 3 barriers and unlock the gate.",
-      "Concept unlocked — Linear Separation: A single line (defined by the 2 weights and bias) cleanly separates AND and OR gate states!"
+      "Step 2 (Calibrate Weights & Bias): Each station lights 2 buttons. If the OR gate gives 1 there is a wall, pit or spike (jump); if it gives 0 there is a ceiling laser (stay down). Use strong positive weights (+3.0) and a negative bias (−1.8 to −2.5) or train the network.",
+      "Concept unlocked — Linear Separation: A single line (defined by the 2 weights and bias) separates the cases where the OR gate gives 1 from those where it gives 0!"
     ]
   }
 }

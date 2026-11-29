@@ -11,7 +11,11 @@ import { getDictionary, Locale } from '../../i18n';
 import { PlaybackSpeed } from './index';
 import { GhostRun } from '../../core/ghosts';
 import { GhostLayer } from './GhostTrails';
+import { ArenaScene } from './ArenaScene';
+import { ArenaMinimap } from './ArenaMinimap';
 import { GhostFilter, describeChanges, describeGhost, ghostColor, ghostLabel } from './ghostFormat';
+
+const VIEW_WIDTH = 600;
 
 export interface ArenaViewProps {
   locale: Locale;
@@ -52,6 +56,7 @@ export function ArenaView({
   const [ghostFilter, setGhostFilter] = useState<GhostFilter>('all');
   const [highlightedGhost, setHighlightedGhost] = useState<string | null>(null);
   const [ghostTick, setGhostTick] = useState<number | null>(null);
+  const [manualCameraX, setManualCameraX] = useState<number | null>(null);
 
   const visibleGhosts = useMemo(
     () => (ghostFilter === 'all' ? ghosts : ghosts.filter((g) => g.source === ghostFilter)),
@@ -176,6 +181,7 @@ export function ArenaView({
       arena: arenaMap,
     });
     liveRunRef.current = true;
+    setManualCameraX(null);
     setLastEpisode(episode);
     setFrameIndex(0);
     setPlaybackMode('running');
@@ -187,6 +193,7 @@ export function ArenaView({
       return;
     }
     liveRunRef.current = false;
+    setManualCameraX(null);
     setFrameIndex(0);
     setPlaybackMode('replay');
   };
@@ -195,6 +202,27 @@ export function ArenaView({
   const robotY = currentFrame?.y ?? arenaMap.startY;
   const robotJumpOffset = currentFrame?.isJumping ? -28 : 0;
   const robotAngle = currentFrame?.angleDeg ?? 0;
+  const isDead = currentFrame?.status === 'collision';
+
+  // Câmera lateral: acompanha o robô (ou o fantasma mais adiantado na reprodução
+  // simultânea); clicar no minimapa fixa a câmera até a próxima execução.
+  const viewWidth = Math.min(VIEW_WIDTH, arenaMap.width);
+  const ghostLeadX =
+    ghostTick === null
+      ? null
+      : visibleGhosts.reduce((m, g) => {
+          const p = g.points[Math.min(ghostTick, g.points.length - 1)];
+          return p ? Math.max(m, p.x) : m;
+        }, 0);
+  const focusX = ghostLeadX ?? robotX;
+  const maxCameraX = Math.max(0, arenaMap.width - viewWidth);
+  const cameraX = Math.round(
+    Math.max(0, Math.min(maxCameraX, manualCameraX ?? focusX - viewWidth * 0.35)),
+  );
+  const deathCauseText =
+    lastEpisode?.deathCause !== undefined
+      ? (t.arena.deathCauses as Record<string, string>)[lastEpisode.deathCause]
+      : undefined;
 
   const outcomeText =
     playbackMode === 'running'
@@ -205,7 +233,7 @@ export function ArenaView({
           ? lastEpisode.outcome === 'success'
             ? t.arena.outcomeSuccess
             : lastEpisode.outcome === 'collision'
-              ? t.arena.outcomeCollision
+              ? `${t.arena.outcomeCollision}${deathCauseText ? ` — ${deathCauseText}` : ''}`
               : t.arena.outcomeTimeout
           : t.arena.outcomeReady;
 
@@ -280,14 +308,12 @@ export function ArenaView({
         style={{ position: 'relative' }}
       >
         <svg
-          viewBox={`0 0 ${arenaMap.width} ${arenaMap.height}`}
+          viewBox={`${cameraX} 0 ${viewWidth} ${arenaMap.height}`}
           className="arena-svg"
           role="img"
           aria-label={t.arena.title}
         >
-          {/* Grade de fundo e piso */}
-          <rect x={0} y={0} width={arenaMap.width} height={arenaMap.height} fill="#090f1d" />
-          <line x1={0} y1={195} x2={arenaMap.width} y2={195} stroke="#334155" strokeWidth={3} />
+          <ArenaScene arena={arenaMap} robotX={robotX} />
 
           {/* Trajetórias de morte (tentativas anteriores e épocas do treino) */}
           {showGhosts && visibleGhosts.length > 0 && (
@@ -299,98 +325,24 @@ export function ArenaView({
             />
           )}
 
-          {/* Trilha dos frames percorridos no episódio */}
-          {activeEpisode.frames.slice(0, frameIndex + 1).map((f) => (
-            <circle
-              key={f.tick}
-              cx={f.x}
-              cy={f.y + (f.isJumping ? -28 : 0)}
-              r={2}
-              fill="#38bdf8"
-              opacity={0.45}
-            />
-          ))}
-
-          {/* Paredes do corredor sinuoso na Fase 3 */}
-          {arenaMap.mode === 'corridor' && (
-            <g opacity={0.85}>
-              <polyline
-                fill="none"
-                stroke="#f97316"
-                strokeWidth={3}
-                strokeDasharray="6 4"
-                points={Array.from({ length: 31 }, (_, i) => {
-                  const px = i * 20;
-                  const py = 130 + Math.sin(px / 85) * 24 - 46;
-                  return `${px},${py.toFixed(1)}`;
-                }).join(' ')}
-              />
-              <polyline
-                fill="none"
-                stroke="#f97316"
-                strokeWidth={3}
-                strokeDasharray="6 4"
-                points={Array.from({ length: 31 }, (_, i) => {
-                  const px = i * 20;
-                  const py = 130 + Math.sin(px / 85) * 24 + 46;
-                  return `${px},${py.toFixed(1)}`;
-                }).join(' ')}
-              />
-            </g>
-          )}
-
-          {/* Porta lógica nas fases 2 e 4 */}
-          {(arenaMap.mode === 'logic_gate_and_or' || arenaMap.mode === 'xor_gate') && (
-            <g transform="translate(440, 120)">
-              <rect
-                x={-8}
-                y={0}
-                width={16}
-                height={75}
-                rx={4}
-                fill={currentFrame?.doorOpen ? '#22c55e' : '#ef4444'}
-                opacity={currentFrame?.doorOpen ? 0.35 : 0.9}
-              />
-              <text
-                x={0}
-                y={-8}
-                textAnchor="middle"
-                fill={currentFrame?.doorOpen ? '#4ade80' : '#f87171'}
-                fontSize="11"
-                fontWeight="700"
-              >
-                {currentFrame?.doorOpen ? 'PORTA ABERTA' : 'PORTA FECHADA'}
-              </text>
-            </g>
-          )}
-
-          {/* Obstáculos / Caixas */}
-          {arenaMap.obstacles.map((obs) => (
-            <g key={obs.id} transform={`translate(${obs.x - obs.width / 2}, ${obs.y})`}>
-              <rect
-                width={obs.width}
-                height={obs.height}
-                rx={4}
-                fill="#fb923c"
-                stroke="#fed7aa"
-                strokeWidth={1.5}
-              />
-            </g>
-          ))}
-
-          {/* Alvo / Bandeira de Chegada */}
-          <g transform={`translate(${arenaMap.targetX}, ${arenaMap.targetY - 35})`}>
-            <line x1={0} y1={0} x2={0} y2={35} stroke="#4ade80" strokeWidth={3} />
-            <polygon points="0,0 24,8 0,16" fill="#4ade80" />
-            <circle cx={0} cy={35} r={6} fill="#22c55e" />
-          </g>
+          {/* Trilha do episódio atual */}
+          <polyline
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth={2}
+            strokeDasharray="2 4"
+            opacity={0.6}
+            points={activeEpisode.frames
+              .slice(0, frameIndex + 1)
+              .map((f) => `${f.x},${f.y + (f.isJumping ? -28 : 0)}`)
+              .join(' ')}
+          />
 
           {/* Robô NeuroBot + Feixe de Sensor Frontal */}
           <g
             transform={`translate(${robotX}, ${robotY + robotJumpOffset}) rotate(${robotAngle})`}
             data-testid="arena-robot-entity"
           >
-            {/* Feixe do sensor frontal */}
             <line
               x1={14}
               y1={-6}
@@ -401,26 +353,36 @@ export function ArenaView({
               strokeDasharray="4 3"
               opacity={0.75}
             />
-            {/* Corpo do robô */}
             <rect
               x={-16}
               y={-22}
               width={32}
               height={22}
               rx={6}
-              fill="#38bdf8"
+              fill={isDead ? '#f43f5e' : '#38bdf8'}
               stroke="#f8fafc"
               strokeWidth={2}
             />
-            {/* Visor do robô */}
             <circle cx={7} cy={-12} r={4} fill="#0f172a" />
-            <circle cx={8} cy={-13} r={1.5} fill="#4ade80" />
-            {/* Rodas */}
+            <circle cx={8} cy={-13} r={1.5} fill={isDead ? '#f43f5e' : '#4ade80'} />
             <circle cx={-9} cy={2} r={5} fill="#64748b" />
             <circle cx={9} cy={2} r={5} fill="#64748b" />
           </g>
         </svg>
       </div>
+
+      {arenaMap.width > viewWidth && (
+        <ArenaMinimap
+          arena={arenaMap}
+          robotX={robotX}
+          cameraX={cameraX}
+          viewWidth={viewWidth}
+          ghosts={showGhosts ? visibleGhosts : []}
+          allGhosts={ghosts}
+          label={t.arena.minimapLabel}
+          onSeek={(wx) => setManualCameraX(wx - viewWidth / 2)}
+        />
+      )}
 
       {/* Painel das Trajetórias de Morte */}
       <div className="inspector-box ghost-panel" data-testid="ghost-panel">
@@ -441,7 +403,10 @@ export function ArenaView({
               className="secondary-btn"
               data-testid="ghost-play-all-btn"
               disabled={visibleGhosts.length === 0 || !showGhosts}
-              onClick={() => setGhostTick((prev) => (prev === null ? 0 : null))}
+              onClick={() => {
+                setManualCameraX(null);
+                setGhostTick((prev) => (prev === null ? 0 : null));
+              }}
             >
               {ghostTick === null ? `▶ ${t.ghosts.playAll}` : `⏹ ${t.ghosts.stop}`}
             </button>

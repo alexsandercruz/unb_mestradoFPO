@@ -111,10 +111,24 @@
     "outcomeRunning": "Running episode...",
     "outcomeReplay": "Playing Replay...",
     "outcomeSuccess": "Challenge Cleared! The robot reached the target!",
-    "outcomeCollision": "Failed: The robot collided with an obstacle or closed gate.",
+    "outcomeCollision": "Failed: the robot did not survive",
     "outcomeTimeout": "Time ran out before reaching the target.",
     "sensorsTelemetry": "Sensor Readings (Current Tick)",
-    "actionsTelemetry": "Network Decision (Outputs)"
+    "actionsTelemetry": "Network Decision (Outputs)",
+    "minimapLabel": "Whole-level map: click to move the camera",
+    "deathCauses": {
+      "box": "hit a box",
+      "spike": "fell on the spikes",
+      "pit": "fell into the pit",
+      "wall": "hit the wall (needed to jump)",
+      "ceiling": "hit by the ceiling laser (jumped at the wrong time)",
+      "pillar": "hit a pillar",
+      "lava": "fell into the lava",
+      "saw": "hit by the saw",
+      "barrier": "hit a barrier",
+      "corridor_wall": "hit the corridor wall",
+      "arena_edge": "left the arena"
+    }
   },
   "persistence": {
     "savedNetworksTitle": "Cloud Saved Networks (Firestore RF-09: {count} / 10 in this level)",
@@ -294,6 +308,7 @@
     "changeUseBiasOff": "bias off",
     "changeHidden": "hidden neurons {from}→{to}",
     "changeLinks": "links {from}→{to}",
-    "moreChanges": "+{n} tweaks"
+    "moreChanges": "+{n} tweaks",
+    "stations": "stations {done}/{total}"
   }
 }

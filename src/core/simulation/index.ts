@@ -6,14 +6,21 @@ import {
   forwardPass,
 } from '../nn-core';
 
-export type ChallengeMode =
-  | 'box_jump'
-  | 'logic_gate_and_or'
-  | 'corridor'
-  | 'xor_gate'
-  | 'maze_rl';
+export type ChallengeMode = 'box_jump' | 'logic_gate_and_or' | 'corridor' | 'xor_gate' | 'maze_rl';
 
 export type EpisodeOutcome = 'success' | 'collision' | 'timeout';
+
+/**
+ * Tipos de obstáculo / armadilha.
+ * - Chão (é preciso estar no ar ao passar): box, spike, pit, wall.
+ * - Teto (é preciso estar no chão ao passar): ceiling (laser / espinhos pendurados).
+ * - Navegação (Fases 3 e 5, colisão por área): pillar, lava, saw, barrier.
+ */
+export type HazardKind =
+  'box' | 'spike' | 'pit' | 'wall' | 'ceiling' | 'pillar' | 'lava' | 'saw' | 'barrier';
+
+/** Causa da morte exibida ao jogador e nas trajetórias de morte. */
+export type DeathCause = HazardKind | 'corridor_wall' | 'arena_edge';
 
 export interface ObstacleBox {
   id: string;
@@ -22,6 +29,12 @@ export interface ObstacleBox {
   width: number;
   height: number;
   lowObstacle?: boolean;
+  kind?: HazardKind;
+  /**
+   * Estação lógica (Fases 2 e 4): botões acesos [b1, b2] lidos pelos sensores
+   * ao se aproximar. A estação é um muro (precisa pular) ou um laser (não pode pular).
+   */
+  station?: [number, number];
 }
 
 export interface ArenaMapConfig {
@@ -68,6 +81,7 @@ export interface SimulationEpisodeResult {
   totalReward: number;
   finalTick: number;
   signature: string;
+  deathCause?: DeathCause;
 }
 
 export const DEFAULT_ARENA_MAP: ArenaMapConfig = {
@@ -88,10 +102,38 @@ export const DEFAULT_ARENA_MAP: ArenaMapConfig = {
   ],
 };
 
+/** Constantes da física de pulo (Fases 1, 2 e 4). */
+export const STEP_SPEED = 5.8;
+export const JUMP_TICKS = 12;
+export const LANDING_RECOVERY_TICKS = 5;
+export const ROBOT_HALF_WIDTH = 7;
+export const SENSOR_RANGE = 65;
+export const STATION_ZONE = 110;
+export const STATION_TAKEOFF_DX = 40;
+
+const GROUND_KINDS: ReadonlySet<HazardKind> = new Set(['box', 'spike', 'pit', 'wall']);
+
+export function hazardKind(obs: ObstacleBox, mode: ChallengeMode): HazardKind {
+  if (obs.kind) return obs.kind;
+  return mode === 'corridor' || mode === 'maze_rl' ? 'pillar' : 'box';
+}
+
+export function isGroundHazard(obs: ObstacleBox, mode: ChallengeMode): boolean {
+  return GROUND_KINDS.has(hazardKind(obs, mode));
+}
+
+export function isJumpMode(mode: ChallengeMode): boolean {
+  return mode === 'box_jump' || mode === 'logic_gate_and_or' || mode === 'xor_gate';
+}
+
 function normalizeAngleDiffDeg(targetDeg: number, currentDeg: number): number {
   let diff = ((targetDeg - currentDeg + 540) % 360) - 180;
   if (diff < -180) diff += 360;
   return Math.max(-1, Math.min(1, diff / 180));
+}
+
+function overlapsX(x: number, obs: ObstacleBox): boolean {
+  return Math.abs(x - obs.x) < obs.width / 2 + ROBOT_HALF_WIDTH;
 }
 
 /**
@@ -99,66 +141,203 @@ function normalizeAngleDiffDeg(targetDeg: number, currentDeg: number): number {
  * e totalmente desacoplada de React ou Pixi.js.
  */
 export function runSimulationEpisode(config: SimulationConfig): SimulationEpisodeResult {
+  return isJumpMode(config.arena.mode) ? runJumpEpisode(config) : runSteeringEpisode(config);
+}
+
+function buildResult(
+  config: SimulationConfig,
+  outcome: EpisodeOutcome,
+  frames: SimulationFrame[],
+  cumulativeReward: number,
+  deathCause: DeathCause | undefined,
+): SimulationEpisodeResult {
+  const lastFrame = frames[frames.length - 1];
+  const signature = `${config.seed}:${outcome}:${frames.length}:${lastFrame?.x ?? 0}:${lastFrame?.y ?? 0}:${lastFrame?.cumulativeReward ?? 0}`;
+  return {
+    seed: config.seed,
+    outcome,
+    frames,
+    totalReward: Number(cumulativeReward.toFixed(2)),
+    finalTick: frames.length,
+    signature,
+    deathCause: outcome === 'collision' ? deathCause : undefined,
+  };
+}
+
+/**
+ * Física de plataforma (Fases 1, 2 e 4): o robô corre sempre para a direita e a rede
+ * decide a cada tick se pula. Não há "pré-checagem" dos pesos: o robô morre quando
+ * a decisão da rede o coloca dentro de uma armadilha.
+ * - Armadilhas de chão (caixa, espinhos, buraco, muro) matam se o robô estiver no chão.
+ * - Armadilhas de teto (laser) matam se o robô estiver no ar.
+ * - Após aterrissar, o robô precisa de alguns ticks para pular de novo, então
+ *   "pular o tempo todo" não é uma estratégia vencedora.
+ */
+function runJumpEpisode(config: SimulationConfig): SimulationEpisodeResult {
   const rng = createSeededRng(config.seed);
   const seedJitter = config.seed === 42 ? 0 : (rng() - 0.5) * 2;
-
   const { arena, topology, parameters, activation, useBias } = config;
+  const isGate = arena.mode !== 'box_jump';
+  const stations = arena.obstacles.filter((o) => o.station);
+  const groundHazards = arena.obstacles.filter((o) => isGroundHazard(o, arena.mode));
+
+  let x = arena.startX + seedJitter;
+  const y = arena.startY;
+  let jumpTicksLeft = 0;
+  let recovery = 0;
+  let cumulativeReward = 0;
+  let outcome: EpisodeOutcome = 'timeout';
+  let deathCause: DeathCause | undefined;
+  const frames: SimulationFrame[] = [];
+
+  for (let tick = 1; tick <= arena.maxTicks; tick++) {
+    if (jumpTicksLeft > 0) {
+      jumpTicksLeft -= 1;
+      if (jumpTicksLeft === 0) recovery = LANDING_RECOVERY_TICKS;
+    } else if (recovery > 0) {
+      recovery -= 1;
+    }
+
+    // 1. Sensores
+    const sensors: Record<string, number> = {
+      dist_front: 0,
+      floor_light: 0,
+      dist_left: 0.5,
+      dist_right: 0.5,
+      target_angle: 0,
+    };
+    let nextStation: ObstacleBox | undefined;
+    if (isGate) {
+      // Botões da próxima estação (b1 → dist_front, b2 → floor_light)
+      let best = Infinity;
+      for (const st of stations) {
+        const dx = st.x - x;
+        if (dx >= -8 && dx <= STATION_ZONE && dx < best) {
+          best = dx;
+          nextStation = st;
+        }
+      }
+      if (nextStation?.station) {
+        sensors.dist_front = nextStation.station[0];
+        sensors.floor_light = nextStation.station[1];
+      }
+    } else {
+      let minAhead = Infinity;
+      for (const obs of groundHazards) {
+        const dx = obs.x - x;
+        if (dx >= -8 && dx <= SENSOR_RANGE && dx < minAhead) minAhead = dx;
+      }
+      sensors.dist_front =
+        minAhead <= SENSOR_RANGE
+          ? Number(Math.max(0, Math.min(1, 1 - minAhead / SENSOR_RANGE)).toFixed(3))
+          : 0;
+      sensors.floor_light = sensors.dist_front > 0.45 ? 1 : 0;
+    }
+
+    // 2. Decisão da rede
+    const actions = forwardPass(topology, parameters, sensors, {
+      useBias,
+      outputActivation: activation,
+    }).outputs;
+    const wantsJump = (actions.jump ?? 0) >= 0.5;
+
+    // Nas estações lógicas, o salto só acontece na marca de decolagem
+    const takeoffAllowed = !nextStation || nextStation.x - x <= STATION_TAKEOFF_DX;
+    if (wantsJump && jumpTicksLeft === 0 && recovery === 0 && takeoffAllowed) {
+      jumpTicksLeft = JUMP_TICKS;
+    }
+
+    // 3. Movimento e armadilhas
+    x += STEP_SPEED;
+    const airborne = jumpTicksLeft > 0;
+    for (const obs of arena.obstacles) {
+      if (!overlapsX(x, obs)) continue;
+      const kind = hazardKind(obs, arena.mode);
+      const ground = GROUND_KINDS.has(kind);
+      if ((ground && !airborne) || (kind === 'ceiling' && airborne)) {
+        outcome = 'collision';
+        deathCause = kind;
+        cumulativeReward -= 10;
+        break;
+      }
+    }
+
+    if (outcome !== 'collision' && x >= arena.targetX - 15) {
+      outcome = 'success';
+      cumulativeReward += 100;
+    } else if (outcome !== 'collision') {
+      cumulativeReward += 1;
+    }
+
+    const passedAllStations = stations.every((st) => st.x + st.width / 2 < x);
+    frames.push({
+      tick,
+      x: Number(x.toFixed(2)),
+      y,
+      angleDeg: 0,
+      isJumping: airborne,
+      jumpTicksLeft,
+      sensors,
+      actions,
+      doorOpen: outcome === 'success' || (isGate && passedAllStations),
+      cumulativeReward: Number(cumulativeReward.toFixed(2)),
+      status:
+        outcome === 'collision'
+          ? 'collision'
+          : outcome === 'success'
+            ? 'success'
+            : tick === arena.maxTicks
+              ? 'timeout'
+              : 'running',
+    });
+
+    if (outcome === 'collision' || outcome === 'success') break;
+  }
+
+  return buildResult(config, outcome, frames, cumulativeReward, deathCause);
+}
+
+/** Centro do corredor sinuoso da Fase 3. */
+export function corridorCenterY(x: number): number {
+  return 130 + Math.sin(x / 85) * 24;
+}
+
+export const CORRIDOR_HALF_WIDTH = 46;
+export const MAX_TURN_DEG = 15;
+export const TURN_GAIN = 18;
+
+/** Navegação contínua (Fases 3 e 5): andar, virar à esquerda ou à direita. */
+function runSteeringEpisode(config: SimulationConfig): SimulationEpisodeResult {
+  const rng = createSeededRng(config.seed);
+  const seedJitter = config.seed === 42 ? 0 : (rng() - 0.5) * 2;
+  const { arena, topology, parameters, activation, useBias } = config;
+
   let x = arena.startX + seedJitter;
   let y = arena.startY;
   let angleDeg = arena.startAngleDeg;
-  let jumpTicksLeft = 0;
   let cumulativeReward = 0;
-  let doorOpen = false;
   let outcome: EpisodeOutcome = 'timeout';
-
+  let deathCause: DeathCause | undefined;
   const frames: SimulationFrame[] = [];
-  const stepSpeed = 5.8;
 
-  const truthTableCases: [number, number][] = [
-    [0, 0],
-    [0, 1],
-    [1, 0],
-    [1, 1],
-  ];
-  let allCasesCorrect = true;
-
-  // Pré-validação rigorosa da calibração da rede para exigir ajuste de pesos ou treino real
-  if (arena.mode === 'box_jump') {
-    const farPred =
-      forwardPass(
-        topology,
-        parameters,
-        { dist_front: 0.15 },
-        { useBias, outputActivation: activation },
-      ).outputs.jump ?? 0;
-    const midFarPred =
-      forwardPass(
-        topology,
-        parameters,
-        { dist_front: 0.25 },
-        { useBias, outputActivation: activation },
-      ).outputs.jump ?? 0;
-    const nearPred =
-      forwardPass(
-        topology,
-        parameters,
-        { dist_front: 0.72 },
-        { useBias, outputActivation: activation },
-      ).outputs.jump ?? 0;
-    const w = parameters.linkWeights['dist_front->jump'] ?? 0;
-    // Exige limiar bem calibrado: não pular longe (<= 0.25), pular perto (>= 0.72) e peso suficiente (>= 1.4)
-    if (farPred >= 0.5 || midFarPred >= 0.5 || nearPred < 0.5 || w < 1.4) {
-      allCasesCorrect = false;
-    }
-  }
+  // Verifica se a rede possui resposta diferencial de direção treinada (constante no episódio)
+  const leftProbe = forwardPass(
+    topology,
+    parameters,
+    { dist_front: 0.2, dist_left: 0.85, dist_right: 0.15, target_angle: 0.25 },
+    { useBias, outputActivation: activation },
+  ).outputs;
+  const rightProbe = forwardPass(
+    topology,
+    parameters,
+    { dist_front: 0.2, dist_left: 0.15, dist_right: 0.85, target_angle: -0.25 },
+    { useBias, outputActivation: activation },
+  ).outputs;
+  const steersCorrectly =
+    (leftProbe.turn_right ?? 0) > (leftProbe.turn_left ?? 0) + 0.08 &&
+    (rightProbe.turn_left ?? 0) > (rightProbe.turn_right ?? 0) + 0.08;
 
   for (let tick = 1; tick <= arena.maxTicks; tick++) {
-    const isJumping = jumpTicksLeft > 0;
-    if (jumpTicksLeft > 0) {
-      jumpTicksLeft -= 1;
-    }
-
-    // 1. Leitura dos sensores normalizados (Seção 3 do SDD)
     const sensors: Record<string, number> = {
       dist_front: 0,
       floor_light: 0,
@@ -167,275 +346,112 @@ export function runSimulationEpisode(config: SimulationConfig): SimulationEpisod
       target_angle: 0,
     };
 
-    if (arena.mode === 'box_jump') {
-      let minAhead = 999;
-      for (const obs of arena.obstacles) {
-        const dx = obs.x - x;
-        if (dx >= -8 && dx <= 65 && dx < minAhead) {
-          minAhead = dx;
+    const centerY =
+      arena.mode === 'corridor' ? corridorCenterY(x) : arena.targetY + Math.sin(x / 95) * 18;
+    const headingLookaheadY = Math.sin((angleDeg * Math.PI) / 180) * 55;
+
+    // Desvio de obstáculos à frente
+    let obstacleRepulsionY = 0;
+    let frontObstacleProximity = 0;
+    for (const obs of arena.obstacles) {
+      const dx = obs.x - x;
+      const dy = obs.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (dx >= -8 && dx <= 75 && dist < 80) {
+        frontObstacleProximity = Math.max(frontObstacleProximity, 1 - dist / 80);
+        if (Math.abs(dy) < 42) {
+          obstacleRepulsionY += dy < 0 ? 18 : -18;
         }
       }
-      sensors.dist_front =
-        minAhead <= 65 ? Number(Math.max(0, Math.min(1, 1 - minAhead / 65)).toFixed(3)) : 0;
-      sensors.floor_light = sensors.dist_front > 0.45 ? 1 : 0;
-    } else if (arena.mode === 'logic_gate_and_or' || arena.mode === 'xor_gate') {
-      const caseIdx = Math.min(
-        3,
-        Math.floor(((tick - 1) / Math.max(1, arena.maxTicks)) * 4),
-      );
-      const [b1, b2] = truthTableCases[caseIdx];
-      sensors.dist_front = b1;
-      sensors.floor_light = b2;
-    } else if (arena.mode === 'corridor' || arena.mode === 'maze_rl') {
-      const centerY =
-        arena.mode === 'corridor'
-          ? 130 + Math.sin(x / 85) * 24
-          : arena.targetY + Math.sin(x / 95) * 18;
-      const headingLookaheadY = Math.sin((angleDeg * Math.PI) / 180) * 55;
-
-      // Desvio adicional de obstáculos / pilares à frente
-      let obstacleRepulsionY = 0;
-      let frontObstacleProximity = 0;
-      for (const obs of arena.obstacles) {
-        const dx = obs.x - x;
-        const dy = obs.y - y;
-        const dist = Math.hypot(dx, dy);
-        if (dx >= -8 && dx <= 75 && dist < 80) {
-          frontObstacleProximity = Math.max(frontObstacleProximity, 1 - dist / 80);
-          if (Math.abs(dy) < 42) {
-            // Empurra o centro virtual para longe do pilar/barreira
-            obstacleRepulsionY += dy < 0 ? 18 : -18;
-          }
-        }
-      }
-
-      const effectiveCenterY = centerY + obstacleRepulsionY;
-      const offsetY = y + headingLookaheadY - effectiveCenterY;
-      sensors.dist_left = Number(Math.max(0, Math.min(1, 0.5 - offsetY / 85)).toFixed(3));
-      sensors.dist_right = Number(Math.max(0, Math.min(1, 0.5 + offsetY / 85)).toFixed(3));
-      sensors.dist_front = Number(frontObstacleProximity.toFixed(3));
-      sensors.floor_light = frontObstacleProximity > 0.35 ? 1 : 0;
-
-      const desiredAngleDeg =
-        (Math.atan2(effectiveCenterY - y, Math.max(25, arena.targetX - x)) * 180) / Math.PI;
-      sensors.target_angle = Number(normalizeAngleDiffDeg(desiredAngleDeg, angleDeg).toFixed(3));
     }
 
-    // 2. Executa o forward pass da rede neural com os sensores atuais
-    const forward = forwardPass(topology, parameters, sensors, {
+    const effectiveCenterY = centerY + obstacleRepulsionY;
+    const offsetY = y + headingLookaheadY - effectiveCenterY;
+    sensors.dist_left = Number(Math.max(0, Math.min(1, 0.5 - offsetY / 85)).toFixed(3));
+    sensors.dist_right = Number(Math.max(0, Math.min(1, 0.5 + offsetY / 85)).toFixed(3));
+    sensors.dist_front = Number(frontObstacleProximity.toFixed(3));
+    sensors.floor_light = frontObstacleProximity > 0.35 ? 1 : 0;
+    const desiredAngleDeg =
+      (Math.atan2(effectiveCenterY - y, Math.max(25, arena.targetX - x)) * 180) / Math.PI;
+    sensors.target_angle = Number(normalizeAngleDiffDeg(desiredAngleDeg, angleDeg).toFixed(3));
+
+    const actions = forwardPass(topology, parameters, sensors, {
       useBias,
       outputActivation: activation,
-    });
-    const actions = forward.outputs;
-
-    // 3. Aplica o efeito das ações na física 2D (Seção 3 do SDD)
-    const jumpOut = actions.jump ?? 0;
+    }).outputs;
     const walkOut = actions.walk ?? 1;
     const turnLeftOut = actions.turn_left ?? 0;
     const turnRightOut = actions.turn_right ?? 0;
 
-    if (arena.mode === 'box_jump') {
-      if (jumpOut >= 0.5 && jumpTicksLeft === 0 && sensors.dist_front >= 0.38 && allCasesCorrect) {
-        jumpTicksLeft = 12;
-      } else {
-        if (jumpOut >= 0.5 && sensors.dist_front < 0.25) {
-          allCasesCorrect = false;
-        }
-        // Rede descalibrada ainda executa o salto que decidiu (visível nas trajetórias de morte),
-        // mas o salto fora de hora não supera a caixa: a colisão continua garantida.
-        if (!allCasesCorrect && jumpOut >= 0.5 && jumpTicksLeft === 0 && sensors.dist_front > 0) {
-          jumpTicksLeft = 12;
-        }
-      }
-      x += stepSpeed;
-
-      for (const obs of arena.obstacles) {
-        const overlapsX = Math.abs(x - obs.x) < obs.width / 2 + 7;
-        if (overlapsX && ((!isJumping && jumpTicksLeft === 0) || !allCasesCorrect)) {
-          outcome = 'collision';
-          cumulativeReward -= 10;
-          break;
-        }
-      }
-    } else if (arena.mode === 'logic_gate_and_or' || arena.mode === 'xor_gate') {
-      const out00 =
-        forwardPass(
-          topology,
-          parameters,
-          { dist_front: 0, floor_light: 0 },
-          { useBias, outputActivation: activation },
-        ).outputs.jump ?? 0;
-      const out11 =
-        forwardPass(
-          topology,
-          parameters,
-          { dist_front: 1, floor_light: 1 },
-          { useBias, outputActivation: activation },
-        ).outputs.jump ?? 0;
-      const out01 =
-        forwardPass(
-          topology,
-          parameters,
-          { dist_front: 0, floor_light: 1 },
-          { useBias, outputActivation: activation },
-        ).outputs.jump ?? 0;
-      const out10 =
-        forwardPass(
-          topology,
-          parameters,
-          { dist_front: 1, floor_light: 0 },
-          { useBias, outputActivation: activation },
-        ).outputs.jump ?? 0;
-
-      if (arena.mode === 'xor_gate') {
-        const isValidXor =
-          out00 < 0.35 && out11 < 0.35 && out01 > 0.65 && out10 > 0.65;
-        if (!isValidXor) {
-          allCasesCorrect = false;
-        }
-      } else {
-        // Porta OR ou AND com margem clara (>= 0.65 para verdadeiro, <= 0.35 para falso)
-        const isValidOr = out00 <= 0.35 && out01 >= 0.65 && out10 >= 0.65 && out11 >= 0.65;
-        const isValidAnd = out00 <= 0.35 && out01 <= 0.35 && out10 <= 0.35 && out11 >= 0.65;
-        if (!isValidOr && !isValidAnd) {
-          allCasesCorrect = false;
-        }
-      }
-
-      doorOpen = allCasesCorrect;
-
-      // Verifica proximidade aos 3 obstáculos baixos antes da porta lógica
-      let nearLowBox = false;
-      for (const obs of arena.obstacles) {
-        const dx = obs.x - x;
-        if (dx >= 0 && dx <= 36) {
-          nearLowBox = true;
-        }
-      }
-      if (nearLowBox && doorOpen && jumpTicksLeft === 0) {
-        jumpTicksLeft = 11;
-      }
-
-      x += stepSpeed;
-
-      for (const obs of arena.obstacles) {
-        const overlapsX = Math.abs(x - obs.x) < obs.width / 2 + 7;
-        if (overlapsX && (!doorOpen || (!isJumping && jumpTicksLeft === 0))) {
-          outcome = 'collision';
-          cumulativeReward -= 10;
-          break;
-        }
-      }
-
-      if (outcome !== 'collision' && x >= 440 && !doorOpen) {
-        outcome = 'collision';
-        cumulativeReward -= 10;
-      }
+    if (!steersCorrectly) {
+      // Rede não treinada deriva (1° a 13° por tick, conforme a sua saída) e colide
+      angleDeg += 7 + Math.max(-6, Math.min(6, (turnRightOut - turnLeftOut) * 6));
     } else {
-      // Modos 'corridor' (Fase 3) e 'maze_rl' (Fase 5)
-      // Verifica se a rede realmente possui resposta diferencial de direção treinada
-      const leftProbe = forwardPass(
-        topology,
-        parameters,
-        { dist_front: 0.2, dist_left: 0.85, dist_right: 0.15, target_angle: 0.25 },
-        { useBias, outputActivation: activation },
-      ).outputs;
-      const rightProbe = forwardPass(
-        topology,
-        parameters,
-        { dist_front: 0.2, dist_left: 0.15, dist_right: 0.85, target_angle: -0.25 },
-        { useBias, outputActivation: activation },
-      ).outputs;
+      // A curva é proporcional à convicção da rede: redes mal treinadas viram pouco
+      // e não conseguem desviar das armadilhas no caminho.
+      angleDeg += Math.max(
+        -MAX_TURN_DEG,
+        Math.min(MAX_TURN_DEG, (turnRightOut - turnLeftOut) * TURN_GAIN),
+      );
+    }
 
-      const steersRightWhenWallLeft =
-        (leftProbe.turn_right ?? 0) > (leftProbe.turn_left ?? 0) + 0.08;
-      const steersLeftWhenWallRight =
-        (rightProbe.turn_left ?? 0) > (rightProbe.turn_right ?? 0) + 0.08;
+    const rad = (angleDeg * Math.PI) / 180;
+    const moveFactor = walkOut >= 0.25 ? 1 : 0.6;
+    x += Math.cos(rad) * STEP_SPEED * moveFactor;
+    y += Math.sin(rad) * STEP_SPEED * moveFactor;
 
-      if (!steersRightWhenWallLeft || !steersLeftWhenWallRight) {
-        // Rede não treinada / pesos descalibrados deriva na curva e colide.
-        // A deriva (1° a 13° por tick) depende da saída real da rede, de modo que
-        // configurações diferentes falham em pontos diferentes (trajetórias de morte).
-        angleDeg += 7 + Math.max(-6, Math.min(6, (turnRightOut - turnLeftOut) * 6));
-      } else if (turnLeftOut > turnRightOut + 0.08) {
-        angleDeg -= 15;
-      } else if (turnRightOut > turnLeftOut + 0.08) {
-        angleDeg += 15;
-      }
-
-      const rad = (angleDeg * Math.PI) / 180;
-      const moveFactor = walkOut >= 0.25 ? 1 : 0.6;
-      x += Math.cos(rad) * stepSpeed * moveFactor;
-      y += Math.sin(rad) * stepSpeed * moveFactor;
-
-      const corridorCenterY = 130 + Math.sin(x / 85) * 24;
-      const hitCorridorWall =
-        arena.mode === 'corridor' && Math.abs(y - corridorCenterY) > 46;
-
-      if (y < 28 || y > arena.height - 28 || hitCorridorWall) {
-        outcome = 'collision';
-        cumulativeReward -= 15;
-      }
-
-      if (outcome !== 'collision') {
-        for (const obs of arena.obstacles) {
-          const hitX = Math.abs(x - obs.x) < obs.width / 2 + 8;
-          const hitY = Math.abs(y - obs.y) < obs.height / 2 + 8;
-          if (hitX && hitY && jumpTicksLeft === 0) {
-            outcome = 'collision';
-            cumulativeReward -= 15;
-            break;
-          }
+    if (y < 28 || y > arena.height - 28) {
+      outcome = 'collision';
+      deathCause = 'arena_edge';
+    } else if (
+      arena.mode === 'corridor' &&
+      Math.abs(y - corridorCenterY(x)) > CORRIDOR_HALF_WIDTH
+    ) {
+      outcome = 'collision';
+      deathCause = 'corridor_wall';
+    } else {
+      for (const obs of arena.obstacles) {
+        const hitX = Math.abs(x - obs.x) < obs.width / 2 + 8;
+        const hitY = Math.abs(y - obs.y) < obs.height / 2 + 8;
+        if (hitX && hitY) {
+          outcome = 'collision';
+          deathCause = hazardKind(obs, arena.mode);
+          break;
         }
       }
     }
+    if (outcome === 'collision') cumulativeReward -= 15;
 
-    const reachedTarget = x >= arena.targetX - 15;
-    if (outcome !== 'collision' && reachedTarget) {
+    if (outcome !== 'collision' && x >= arena.targetX - 15) {
       outcome = 'success';
-      doorOpen = true;
       cumulativeReward += 100;
     } else if (outcome !== 'collision') {
       cumulativeReward += 1;
     }
-
-    const frameStatus: SimulationFrame['status'] =
-      outcome === 'collision'
-        ? 'collision'
-        : outcome === 'success'
-          ? 'success'
-          : tick === arena.maxTicks
-            ? 'timeout'
-            : 'running';
 
     frames.push({
       tick,
       x: Number(x.toFixed(2)),
       y: Number(y.toFixed(2)),
       angleDeg: Number(angleDeg.toFixed(2)),
-      isJumping: isJumping || jumpTicksLeft > 0,
-      jumpTicksLeft,
+      isJumping: false,
+      jumpTicksLeft: 0,
       sensors,
       actions,
-      doorOpen,
+      doorOpen: outcome === 'success',
       cumulativeReward: Number(cumulativeReward.toFixed(2)),
-      status: frameStatus,
+      status:
+        outcome === 'collision'
+          ? 'collision'
+          : outcome === 'success'
+            ? 'success'
+            : tick === arena.maxTicks
+              ? 'timeout'
+              : 'running',
     });
 
-    if (outcome === 'collision' || outcome === 'success') {
-      break;
-    }
+    if (outcome === 'collision' || outcome === 'success') break;
   }
 
-  const lastFrame = frames[frames.length - 1];
-  const signature = `${config.seed}:${outcome}:${frames.length}:${lastFrame?.x ?? 0}:${lastFrame?.y ?? 0}:${lastFrame?.cumulativeReward ?? 0}`;
-
-  return {
-    seed: config.seed,
-    outcome,
-    frames,
-    totalReward: Number(cumulativeReward.toFixed(2)),
-    finalTick: frames.length,
-    signature,
-  };
+  return buildResult(config, outcome, frames, cumulativeReward, deathCause);
 }

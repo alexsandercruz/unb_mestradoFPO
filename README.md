@@ -43,11 +43,11 @@ Cada fase segue o ciclo de 4 passos:
 
 | Fase | Desafio na Arena 2D | Conceito Ensinado | Rede Ideal | Paradigma |
 | :--- | :--- | :--- | :---: | :--- |
-| **1. Primeiro passo** | Pular caixas quando estiverem perto | Neurônio único, peso e limiar (*Perceptron*) | `1 → 1` | Supervisionado |
-| **2. Porta lógica** | Abrir a porta com botões acesos no chão (`AND` / `OR`) | *Bias* e separação linear | `2 → 1` | Supervisionado |
-| **3. Corredor** | Seguir um corredor sinuoso sem bater nas paredes | Camada oculta e ativação não linear | `3 → 4 → 3` | Supervisionado |
-| **4. O XOR** | Abrir porta que exige exatamente um botão aceso | Limite linear de 1 neurônio e *Backpropagation* | `2 → 2 → 1` | Supervisionado |
-| **5. Labirinto** | Chegar ao alvo num labirinto curto desviando de blocos | Aprendizado por reforço (recompensa vs. penalidade) | `4 → 6 → 3` | Reforço |
+| **1. Primeiro passo** | Percurso longo com caixas, espinhos, buracos e lasers no teto | Neurônio único, peso e limiar (*Perceptron*) | `1 → 1` | Supervisionado |
+| **2. Porta lógica** | 12 estações lógicas `OR` (muro/buraco/espinho = pular; laser = não pular) | *Bias* e separação linear | `2 → 1` | Supervisionado |
+| **3. Corredor** | Corredor sinuoso longo com pilares, serras e lava | Camada oculta e ativação não linear | `3 → 4 → 3` | Supervisionado |
+| **4. O XOR** | 12 estações `XOR` (pular só com exatamente um botão aceso) | Limite linear de 1 neurônio e *Backpropagation* | `2 → 2 → 1` | Supervisionado |
+| **5. Labirinto** | Labirinto longo em zigue-zague com barreiras, serras e lava | Aprendizado por reforço (recompensa vs. penalidade) | `4 → 6 → 3` | Reforço |
 
 ---
 
@@ -57,6 +57,13 @@ O jogo segue o fluxo **Mapa → Conceito → Fase → Resultado**:
 - **Tela de Conceito** (antes de cada fase): apresenta o conceito necessário para o próximo obstáculo (ideia-chave, fórmula, o que há de novo e uma dica). Conteúdo em `src/levels/briefings.ts`.
 - **Fase**: editor, parâmetros, treino e arena. O "Conceito revelado" do tutorial fica guardado para o resultado.
 - **Resultado**: estrelas, critérios atendidos, conceito revelado e acesso ao conceito da fase seguinte.
+
+### Fases Longas com Armadilhas (estilo plataforma)
+Cada fase tem de 2.600 a 3.000px, com câmera lateral que acompanha o robô e um minimapa da fase inteira (com o ✕ de cada morte; clique para mover a câmera). A causa de cada morte é exibida ("caiu no buraco", "atingido pelo laser do teto"…).
+- **Fases 1, 2 e 4 — física de plataforma real:** a rede decide a cada tick se pula; não há pré-checagem dos pesos. Armadilhas de chão (caixa, espinhos, buraco, muro) matam quem está no chão; lasers no teto matam quem está no ar; após aterrissar há um tempo de recuperação, então "pular o tempo todo" não vence.
+- **Fases 2 e 4 — estações lógicas:** 12 estações acendem 2 botões; se a porta (OU / XOR) dá 1 há um muro, buraco ou espinho (pular), se dá 0 há um laser (não pular). Errar um caso da tabela-verdade é morrer naquela estação.
+- **Fases 3 e 5 — navegação:** corredor e labirinto longos com pilares, serras, lava e barreiras; a curva do robô é proporcional à convicção da rede, então políticas pouco treinadas viram devagar e batem.
+- Percursos definidos em `src/levels/*.json` (campo `arena.obstacles`, com `kind` e `station`).
 
 ### Trajetórias de Morte (estilo *Super Meat Boy*)
 A arena desenha "fantasmas" das execuções anteriores, marcando com ✕ o ponto onde o robô falhou:

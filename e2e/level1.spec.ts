@@ -23,7 +23,7 @@ test.describe('NeuroBot E2E — Fase 1 (Primeiro passo com 4 obstáculos)', () =
     await expect(page.getByTestId('arena-outcome-banner')).toContainText('Falha', {
       timeout: 15000,
     });
-    await expect(page.getByTestId('ghost-legend-attempt-1')).toContainText('colidiu');
+    await expect(page.getByTestId('ghost-legend-attempt-1')).toContainText('bateu numa caixa');
 
     // Treina a rede neural no Web Worker (TensorFlow.js) para calibrar peso e bias
     await page.getByTestId('train-start-btn').click();

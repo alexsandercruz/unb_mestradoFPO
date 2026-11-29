@@ -142,7 +142,7 @@ describe('Trajetórias de morte (estilo Super Meat Boy)', () => {
     );
     expect(screen.getByTestId('ghost-trail-training-0')).toBeInTheDocument();
     expect(screen.getByTestId('ghost-legend-training-50')).toHaveTextContent('Época 50');
-    expect(screen.getByTestId('ghost-legend-training-0')).toHaveTextContent('colidiu');
+    expect(screen.getByTestId('ghost-legend-training-0')).toHaveTextContent('bateu numa caixa');
 
     fireEvent.click(screen.getByTestId('ghost-filter-attempt'));
     expect(screen.getByTestId('ghost-empty')).toBeInTheDocument();

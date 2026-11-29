@@ -46,16 +46,24 @@ function formatChange(change: GhostChange, t: TranslationSchema): string {
 
 export function describeGhost(ghost: GhostRun, t: TranslationSchema, isGateMode: boolean): string {
   const parts: string[] = [];
+  const cause =
+    ghost.deathCause !== undefined
+      ? (t.arena.deathCauses as Record<string, string>)[ghost.deathCause]
+      : undefined;
   parts.push(
     ghost.outcome === 'success'
       ? t.ghosts.outcomeSuccess
       : ghost.outcome === 'collision'
-        ? t.ghosts.outcomeCollision
+        ? (cause ?? t.ghosts.outcomeCollision)
         : t.ghosts.outcomeTimeout,
   );
   parts.push(t.ghosts.progress.replace('{pct}', String(Math.round(ghost.progress * 100))));
-  if (isGateMode) {
-    parts.push(ghost.doorOpen ? t.ghosts.doorOpen : t.ghosts.doorClosed);
+  if (isGateMode && ghost.stationsTotal > 0) {
+    parts.push(
+      t.ghosts.stations
+        .replace('{done}', String(ghost.stationsCleared))
+        .replace('{total}', String(ghost.stationsTotal)),
+    );
   }
   if (ghost.source === 'training' && ghost.loss !== undefined) {
     parts.push(t.ghosts.lossValue.replace('{loss}', ghost.loss.toFixed(4)));
