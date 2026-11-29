@@ -18,6 +18,8 @@ describe('T7 Levels 1 to 5 — Untuned Networks Fail, Tuned/Trained Networks Win
       activeLevelId: 1,
       unlockedUpToLevel: 1,
       starsByLevel: {},
+      screen: 'map',
+      lastCompletion: null,
     });
   });
 
@@ -79,6 +81,12 @@ describe('T7 Levels 1 to 5 — Untuned Networks Fail, Tuned/Trained Networks Win
     });
     expect(starsEarned).toBe(3);
     expect(useGameStore.getState().unlockedUpToLevel).toBe(2);
+
+    // O Quiz Final só é liberado após concluir a Fase 5
+    expect(screen.getByTestId('open-quiz-btn')).toBeDisabled();
+    act(() => {
+      useGameStore.setState({ unlockedUpToLevel: 5, starsByLevel: { '05-maze': 3 } });
+    });
 
     fireEvent.click(screen.getByTestId('open-glossary-btn'));
     expect(screen.getByTestId('glossary-modal')).toBeInTheDocument();

@@ -32,6 +32,8 @@ describe('T9 Polish — i18n Parity, Analytics Events, LGPD Notice, WCAG 2.1 AA 
       activeLevelId: 1,
       unlockedUpToLevel: 1,
       starsByLevel: {},
+      screen: 'map',
+      lastCompletion: null,
     });
   });
 
@@ -82,8 +84,9 @@ describe('T9 Polish — i18n Parity, Analytics Events, LGPD Notice, WCAG 2.1 AA 
     render(<App />);
 
     await act(async () => {
-      await useGameStore.getState().setActiveLevelId(1);
+      await useGameStore.getState().openLevel(1);
     });
+    fireEvent.click(screen.getByTestId('start-level-btn'));
 
     fireEvent.click(screen.getByTestId('hint-btn-lr'));
 

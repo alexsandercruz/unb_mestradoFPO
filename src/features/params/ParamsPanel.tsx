@@ -20,6 +20,7 @@ import {
 } from '../../core/nn-core';
 import { getDictionary, Locale } from '../../i18n';
 import { trackAnalyticsEvent } from '../../services/firebase';
+import { isTrainingCheckpoint } from '../../core/ghosts';
 import {
   LossPoint,
   TrainingSessionController,
@@ -49,6 +50,10 @@ export interface ParamsPanelProps {
   onChangeParameters: (params: NetworkParameters) => void;
   onTrainingMetricUpdate?: (epoch: number, loss: number, status: TrainingStatus) => void;
   onHintOpen?: (paramId: string) => void;
+  /** Chamado ao iniciar um treino, com os parâmetros antes da primeira época. */
+  onTrainingStart?: (initialParams: NetworkParameters) => void;
+  /** Chamado em épocas-chave (e ao final) para registrar trajetórias de morte. */
+  onTrainingSnapshot?: (epoch: number, params: NetworkParameters, loss: number) => void;
 }
 
 export function ParamsPanel({
@@ -72,6 +77,8 @@ export function ParamsPanel({
   onChangeParameters,
   onTrainingMetricUpdate,
   onHintOpen,
+  onTrainingStart,
+  onTrainingSnapshot,
 }: ParamsPanelProps): React.JSX.Element {
   const t = getDictionary(locale);
   const [status, setStatus] = useState<TrainingStatus>('idle');
@@ -83,6 +90,8 @@ export function ParamsPanel({
   const controllerRef = useRef<TrainingSessionController | null>(null);
   const latestParamsRef = useRef<NetworkParameters>(parameters);
   latestParamsRef.current = parameters;
+  const snapshotRef = useRef(onTrainingSnapshot);
+  snapshotRef.current = onTrainingSnapshot;
 
   useEffect(() => {
     const controller = new TrainingSessionController((msg) => {
@@ -90,6 +99,9 @@ export function ParamsPanel({
         setCurrentEpoch(msg.epoch);
         setCurrentLoss(msg.loss);
         onChangeParameters(msg.parameters);
+        if (isTrainingCheckpoint(msg.epoch)) {
+          snapshotRef.current?.(msg.epoch, msg.parameters, msg.loss);
+        }
         setLossHistory((prev) => {
           const reward = Number(((1 - Math.min(1, msg.loss)) * 100).toFixed(1));
           const next = [...prev, { epoch: msg.epoch, loss: Number(msg.loss.toFixed(4)), reward }];
@@ -107,6 +119,7 @@ export function ParamsPanel({
         setCurrentEpoch(msg.epoch);
         setCurrentLoss(msg.loss);
         onChangeParameters(msg.parameters);
+        snapshotRef.current?.(msg.epoch, msg.parameters, msg.loss);
         trackAnalyticsEvent('train_run', {
           epochs: msg.epoch,
           finalLoss: Number(msg.loss.toFixed(4)),
@@ -136,6 +149,7 @@ export function ParamsPanel({
     setStatus('running');
     setCurrentEpoch(0);
     setLossHistory([]);
+    onTrainingStart?.(latestParamsRef.current);
     controllerRef.current?.start(
       topology,
       dataset,

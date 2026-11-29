@@ -51,6 +51,19 @@ Cada fase segue o ciclo de 4 passos:
 
 ---
 
+### Progressão em Fases (telas separadas)
+O jogo segue o fluxo **Mapa → Conceito → Fase → Resultado**:
+- **Mapa da Missão**: fases bloqueadas aparecem apenas como `Fase N — ???`, sem título, desafio ou conceito, para que o jogador não "espie" as fases avançadas. O glossário revela só os termos das fases já alcançadas e o Quiz Final é liberado após a Fase 5.
+- **Tela de Conceito** (antes de cada fase): apresenta o conceito necessário para o próximo obstáculo (ideia-chave, fórmula, o que há de novo e uma dica). Conteúdo em `src/levels/briefings.ts`.
+- **Fase**: editor, parâmetros, treino e arena. O "Conceito revelado" do tutorial fica guardado para o resultado.
+- **Resultado**: estrelas, critérios atendidos, conceito revelado e acesso ao conceito da fase seguinte.
+
+### Trajetórias de Morte (estilo *Super Meat Boy*)
+A arena desenha "fantasmas" das execuções anteriores, marcando com ✕ o ponto onde o robô falhou:
+- **Minhas tentativas** (linhas tracejadas): cada teste na arena, com a lista do que mudou desde a tentativa anterior (pesos, bias, ativação, neurônios, cabos), permitindo ver o efeito relativo de cada ajuste.
+- **Épocas do treino** (linhas contínuas): retratos da rede em épocas-chave (0, 1, 2, 3, 5, 8, 13, 20, 35, 50…), agrupando épocas consecutivas com trajetória idêntica.
+- **Reproduzir todas juntas**: anima todos os fantasmas ao mesmo tempo. Lógica pura em `src/core/ghosts/`.
+
 ## 🏗️ Arquitetura Técnica e Stack
 
 | Camada | Tecnologia | Motivo / Implementação |

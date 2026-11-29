@@ -4,13 +4,33 @@ import { useGameStore } from './store/useGameStore';
 import { NeuronEditor } from './features/editor/NeuronEditor';
 import { ParamsPanel } from './features/params/ParamsPanel';
 import { ArenaView } from './features/arena/ArenaView';
-import { LevelsPanel, getLevelByNumber } from './features/levels/LevelsPanelWrapper';
+import {
+  KnowledgeBar,
+  LEVELS,
+  LevelBriefing,
+  LevelDebrief,
+  LevelGuide,
+  LevelMap,
+  getLevelByNumber,
+} from './features/levels/LevelsPanelWrapper';
+import { renderStars } from './features/levels/stars';
 import { getAnalyticsEvents, trackAnalyticsEvent } from './services/firebase';
 
 const LGPD_ACK_KEY = 'neurobot_lgpd_ack_v1';
 
 export function App(): React.JSX.Element {
   const {
+    screen,
+    lastCompletion,
+    ghostsByLevel,
+    openLevel,
+    startPlaying,
+    openDebrief,
+    goToMap,
+    recordAttemptGhost,
+    startTrainingGhosts,
+    recordTrainingGhost,
+    clearGhosts,
     locale,
     activeLevelId,
     unlockedUpToLevel,
@@ -23,7 +43,6 @@ export function App(): React.JSX.Element {
     weightInit,
     useBias,
     setLocale,
-    setActiveLevelId,
     loadIdealNetworkForLevel,
     recordLevelCompletion,
     setLastTrainingLoss,
@@ -80,7 +99,26 @@ export function App(): React.JSX.Element {
     }
   };
 
+  // Cada troca de tela começa do topo (telas separadas, sem rolar até a fase seguinte)
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.userAgent.includes('jsdom')) return;
+    try {
+      window.scrollTo({ top: 0 });
+    } catch {
+      // ignore
+    }
+  }, [screen, activeLevelId]);
+
   const activeLevel = getLevelByNumber(activeLevelId);
+  const totalStars = Object.values(starsByLevel).reduce<number>((acc, s) => acc + s, 0);
+  const lastLevel = LEVELS[LEVELS.length - 1];
+  const quizUnlocked = (starsByLevel[lastLevel.id] ?? 0) > 0;
+  const ghosts = ghostsByLevel[activeLevel.id] ?? [];
+  const levelJustCleared =
+    lastCompletion !== null &&
+    lastCompletion.levelNumber === activeLevelId &&
+    lastCompletion.stars > 0;
+  const refreshAnalytics = () => setAnalyticsCount(getAnalyticsEvents().length);
 
   return (
     <div className="app-shell">
@@ -120,91 +158,162 @@ export function App(): React.JSX.Element {
       </header>
 
       <main id="main-content" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <section className="hero-card" aria-labelledby="hero-description">
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="status-pill">{t.app.statusReady}</span>
-            <span className="emulator-badge" data-testid="wcag-badge">
-              {t.polish.wcagBadge}
-            </span>
-            <span className="emulator-badge" data-testid="analytics-badge">
-              {t.polish.analyticsTitle.replace('{count}', String(analyticsCount))}
-            </span>
-          </div>
-          <p id="hero-description">{t.app.description}</p>
-          <div className="steps-grid">
-            <div className="step-card">{t.steps.build}</div>
-            <div className="step-card">{t.steps.tune}</div>
-            <div className="step-card">{t.steps.train}</div>
-            <div className="step-card">{t.steps.test}</div>
-          </div>
-        </section>
+        {screen === 'map' && (
+          <>
+            <section className="hero-card" aria-labelledby="hero-description">
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span className="status-pill">{t.app.statusReady}</span>
+                <span className="emulator-badge" data-testid="wcag-badge">
+                  {t.polish.wcagBadge}
+                </span>
+                <span className="emulator-badge" data-testid="analytics-badge">
+                  {t.polish.analyticsTitle.replace('{count}', String(analyticsCount))}
+                </span>
+              </div>
+              <p id="hero-description">{t.app.description}</p>
+              <div className="steps-grid">
+                <div className="step-card">{t.steps.build}</div>
+                <div className="step-card">{t.steps.tune}</div>
+                <div className="step-card">{t.steps.train}</div>
+                <div className="step-card">{t.steps.test}</div>
+              </div>
+            </section>
 
-        <LevelsPanel
-          locale={locale}
-          activeLevelNumber={activeLevelId}
-          unlockedUpTo={unlockedUpToLevel}
-          starsByLevel={starsByLevel}
-          onSelectLevel={(id) => {
-            void setActiveLevelId(id).then(() => setAnalyticsCount(getAnalyticsEvents().length));
-          }}
-          onLoadIdealNetwork={loadIdealNetworkForLevel}
-        />
+            <LevelMap
+              locale={locale}
+              unlockedUpTo={unlockedUpToLevel}
+              starsByLevel={starsByLevel}
+              onOpenLevel={(id) => {
+                void openLevel(id).then(refreshAnalytics);
+              }}
+            />
 
-        <NeuronEditor
-          locale={locale}
-          topology={topology}
-          parameters={parameters}
-          activation={activation}
-          useBias={useBias}
-          limits={{
-            allowedInputs: activeLevel.allowedInputs,
-            allowedOutputs: activeLevel.allowedOutputs,
-            maxHiddenLayers: Math.max(1, activeLevel.maxHiddenLayers),
-            maxHiddenNeurons: Math.max(2, activeLevel.maxHiddenNeurons),
-          }}
-          onChangeTopology={setTopology}
-        />
+            <KnowledgeBar
+              locale={locale}
+              unlockedUpTo={unlockedUpToLevel}
+              quizUnlocked={quizUnlocked}
+            />
+          </>
+        )}
 
-        <ParamsPanel
-          locale={locale}
-          topology={topology}
-          parameters={parameters}
-          learningRate={learningRate}
-          epochs={epochs}
-          activation={activation}
-          weightInit={weightInit}
-          useBias={useBias}
-          dataset={activeLevel.dataset}
-          targetLoss={activeLevel.targetLoss}
-          allowManualWeights={activeLevelId <= 2}
-          isReinforcementLevel={activeLevelId === 5}
-          onChangeLearningRate={setLearningRate}
-          onChangeEpochs={setEpochs}
-          onChangeActivation={setActivation}
-          onChangeWeightInit={setWeightInit}
-          onChangeUseBias={setUseBias}
-          onChangeParameters={setParameters}
-          onTrainingMetricUpdate={(_ep, loss) => {
-            setLastTrainingLoss(loss);
-            setAnalyticsCount(getAnalyticsEvents().length);
-          }}
-          onHintOpen={() => setAnalyticsCount(getAnalyticsEvents().length)}
-        />
+        {screen === 'briefing' && (
+          <LevelBriefing
+            locale={locale}
+            level={activeLevel}
+            onStart={startPlaying}
+            onBack={goToMap}
+          />
+        )}
 
-        <ArenaView
-          locale={locale}
-          seed={42}
-          topology={topology}
-          parameters={parameters}
-          activation={activation}
-          useBias={useBias}
-          arenaMap={activeLevel.arena}
-          onEpisodeComplete={(res) => {
-            void recordLevelCompletion(res.outcome === 'success').then(() =>
-              setAnalyticsCount(getAnalyticsEvents().length),
-            );
-          }}
-        />
+        {screen === 'play' && (
+          <>
+            <LevelGuide
+              locale={locale}
+              level={activeLevel}
+              totalStars={totalStars}
+              onLoadIdealNetwork={loadIdealNetworkForLevel}
+              onBackToMap={goToMap}
+              onReviewConcept={() => void openLevel(activeLevelId)}
+            />
+
+            <KnowledgeBar
+              locale={locale}
+              unlockedUpTo={unlockedUpToLevel}
+              quizUnlocked={quizUnlocked}
+            />
+
+            <NeuronEditor
+              locale={locale}
+              topology={topology}
+              parameters={parameters}
+              activation={activation}
+              useBias={useBias}
+              limits={{
+                allowedInputs: activeLevel.allowedInputs,
+                allowedOutputs: activeLevel.allowedOutputs,
+                maxHiddenLayers: Math.max(1, activeLevel.maxHiddenLayers),
+                maxHiddenNeurons: Math.max(2, activeLevel.maxHiddenNeurons),
+              }}
+              onChangeTopology={setTopology}
+            />
+
+            <ParamsPanel
+              locale={locale}
+              topology={topology}
+              parameters={parameters}
+              learningRate={learningRate}
+              epochs={epochs}
+              activation={activation}
+              weightInit={weightInit}
+              useBias={useBias}
+              dataset={activeLevel.dataset}
+              targetLoss={activeLevel.targetLoss}
+              allowManualWeights={activeLevelId <= 2}
+              isReinforcementLevel={activeLevelId === 5}
+              onChangeLearningRate={setLearningRate}
+              onChangeEpochs={setEpochs}
+              onChangeActivation={setActivation}
+              onChangeWeightInit={setWeightInit}
+              onChangeUseBias={setUseBias}
+              onChangeParameters={setParameters}
+              onTrainingMetricUpdate={(_ep, loss) => {
+                setLastTrainingLoss(loss);
+                refreshAnalytics();
+              }}
+              onHintOpen={refreshAnalytics}
+              onTrainingStart={startTrainingGhosts}
+              onTrainingSnapshot={recordTrainingGhost}
+            />
+
+            <ArenaView
+              key={activeLevel.id}
+              locale={locale}
+              seed={42}
+              topology={topology}
+              parameters={parameters}
+              activation={activation}
+              useBias={useBias}
+              arenaMap={activeLevel.arena}
+              ghosts={ghosts}
+              onClearGhosts={clearGhosts}
+              onEpisodeComplete={(res) => {
+                recordAttemptGhost(res);
+                void recordLevelCompletion(res.outcome === 'success').then(refreshAnalytics);
+              }}
+            />
+
+            {levelJustCleared && (
+              <div className="level-complete-banner" role="status" data-testid="level-complete-banner">
+                <strong>
+                  ✅ {t.flow.levelCompleteBanner.replace('{stars}', renderStars(lastCompletion.stars))}
+                </strong>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  data-testid="go-debrief-btn"
+                  onClick={openDebrief}
+                >
+                  {t.flow.goDebrief} ▶
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {screen === 'debrief' && (
+          <LevelDebrief
+            locale={locale}
+            level={activeLevel}
+            summary={lastCompletion}
+            trajectoriesCount={ghosts.length}
+            isLastLevel={activeLevelId >= LEVELS.length}
+            onNext={() => {
+              void openLevel(activeLevelId + 1).then(refreshAnalytics);
+            }}
+            onImprove={startPlaying}
+            onBackToMap={goToMap}
+          />
+        )}
       </main>
 
       <footer className="lgpd-footer" data-testid="lgpd-banner" role="contentinfo">

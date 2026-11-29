@@ -10,6 +10,7 @@ describe('T1 Scaffold — NeuroBot Initial Screen & Core Stubs', () => {
     useGameStore.setState({
       locale: 'pt-BR',
       activeLevelId: 1,
+      screen: 'map',
     });
   });
 

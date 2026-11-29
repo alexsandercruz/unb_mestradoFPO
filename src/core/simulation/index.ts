@@ -237,8 +237,15 @@ export function runSimulationEpisode(config: SimulationConfig): SimulationEpisod
     if (arena.mode === 'box_jump') {
       if (jumpOut >= 0.5 && jumpTicksLeft === 0 && sensors.dist_front >= 0.38 && allCasesCorrect) {
         jumpTicksLeft = 12;
-      } else if (jumpOut >= 0.5 && sensors.dist_front < 0.25) {
-        allCasesCorrect = false;
+      } else {
+        if (jumpOut >= 0.5 && sensors.dist_front < 0.25) {
+          allCasesCorrect = false;
+        }
+        // Rede descalibrada ainda executa o salto que decidiu (visível nas trajetórias de morte),
+        // mas o salto fora de hora não supera a caixa: a colisão continua garantida.
+        if (!allCasesCorrect && jumpOut >= 0.5 && jumpTicksLeft === 0 && sensors.dist_front > 0) {
+          jumpTicksLeft = 12;
+        }
       }
       x += stepSpeed;
 
@@ -346,8 +353,10 @@ export function runSimulationEpisode(config: SimulationConfig): SimulationEpisod
         (rightProbe.turn_left ?? 0) > (rightProbe.turn_right ?? 0) + 0.08;
 
       if (!steersRightWhenWallLeft || !steersLeftWhenWallRight) {
-        // Rede não treinada / pesos descalibrados deriva na curva e colide
-        angleDeg += 7;
+        // Rede não treinada / pesos descalibrados deriva na curva e colide.
+        // A deriva (1° a 13° por tick) depende da saída real da rede, de modo que
+        // configurações diferentes falham em pontos diferentes (trajetórias de morte).
+        angleDeg += 7 + Math.max(-6, Math.min(6, (turnRightOut - turnLeftOut) * 6));
       } else if (turnLeftOut > turnRightOut + 0.08) {
         angleDeg -= 15;
       } else if (turnRightOut > turnLeftOut + 0.08) {

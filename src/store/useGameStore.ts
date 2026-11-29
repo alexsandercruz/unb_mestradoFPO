@@ -11,6 +11,13 @@ import {
   initializeNetworkParameters,
 } from '../core/nn-core';
 import { calculateStars } from '../core/scoring';
+import { SimulationEpisodeResult, runSimulationEpisode } from '../core/simulation';
+import {
+  GhostRun,
+  appendAttemptGhost,
+  appendTrainingGhost,
+  clearTrainingGhosts,
+} from '../core/ghosts';
 import {
   getUntunedParametersForLevel,
   getLevelByNumber,
@@ -26,7 +33,21 @@ const INITIAL_LOSS_L1 = evaluateDatasetLoss(
   { useBias: true, outputActivation: LEVEL1.defaultActivation },
 );
 
+export type GameScreen = 'map' | 'briefing' | 'play' | 'debrief';
+
+export interface LevelCompletionSummary {
+  levelNumber: number;
+  stars: 0 | 1 | 2 | 3;
+  finalLoss: number;
+  targetLoss: number;
+  neuronsUsed: number;
+  idealNeurons: number;
+}
+
 export interface GameState {
+  screen: GameScreen;
+  lastCompletion: LevelCompletionSummary | null;
+  ghostsByLevel: Record<string, GhostRun[]>;
   locale: Locale;
   activeLevelId: number;
   unlockedUpToLevel: number;
@@ -40,6 +61,15 @@ export interface GameState {
   weightInit: WeightInitStrategy;
   useBias: boolean;
   setLocale: (locale: Locale) => void;
+  /** Abre a tela de conceito de uma fase liberada (fases bloqueadas são ignoradas). */
+  openLevel: (levelNumber: number) => Promise<void>;
+  startPlaying: () => void;
+  openDebrief: () => void;
+  goToMap: () => void;
+  recordAttemptGhost: (episode: SimulationEpisodeResult) => void;
+  startTrainingGhosts: (initialParams: NetworkParameters) => void;
+  recordTrainingGhost: (epoch: number, params: NetworkParameters, loss?: number) => void;
+  clearGhosts: () => void;
   setActiveLevelId: (levelId: number) => Promise<void>;
   loadIdealNetworkForLevel: (level: LevelDefinition) => void;
   recordLevelCompletion: (completed: boolean, lossOverride?: number) => Promise<0 | 1 | 2 | 3>;
@@ -54,6 +84,9 @@ export interface GameState {
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
+  screen: 'map',
+  lastCompletion: null,
+  ghostsByLevel: {},
   locale: 'pt-BR',
   activeLevelId: 1,
   unlockedUpToLevel: 1,
@@ -67,7 +100,70 @@ export const useGameStore = create<GameState>((set, get) => ({
   weightInit: 'deterministic',
   useBias: true,
   setLocale: (locale) => set({ locale }),
+  openLevel: async (levelNumber) => {
+    if (levelNumber > get().unlockedUpToLevel) return;
+    await get().setActiveLevelId(levelNumber);
+    set({ screen: 'briefing', lastCompletion: null });
+  },
+  startPlaying: () => set({ screen: 'play' }),
+  openDebrief: () => set({ screen: 'debrief' }),
+  goToMap: () => set({ screen: 'map' }),
+  recordAttemptGhost: (episode) =>
+    set((state) => {
+      const level = getLevelByNumber(state.activeLevelId);
+      const current = state.ghostsByLevel[level.id] ?? [];
+      return {
+        ghostsByLevel: {
+          ...state.ghostsByLevel,
+          [level.id]: appendAttemptGhost(current, episode, level.arena, {
+            topology: state.topology,
+            parameters: state.parameters,
+            activation: state.activation,
+            useBias: state.useBias,
+          }),
+        },
+      };
+    }),
+  startTrainingGhosts: (initialParams) => {
+    const level = getLevelByNumber(get().activeLevelId);
+    set((state) => ({
+      ghostsByLevel: {
+        ...state.ghostsByLevel,
+        [level.id]: clearTrainingGhosts(state.ghostsByLevel[level.id] ?? []),
+      },
+    }));
+    get().recordTrainingGhost(0, initialParams);
+  },
+  recordTrainingGhost: (epoch, params, loss) =>
+    set((state) => {
+      const level = getLevelByNumber(state.activeLevelId);
+      const config = {
+        topology: state.topology,
+        parameters: params,
+        activation: state.activation,
+        useBias: state.useBias,
+      };
+      const episode = runSimulationEpisode({
+        seed: 42,
+        tickRateHz: 30,
+        ...config,
+        arena: level.arena,
+      });
+      const current = state.ghostsByLevel[level.id] ?? [];
+      return {
+        ghostsByLevel: {
+          ...state.ghostsByLevel,
+          [level.id]: appendTrainingGhost(current, epoch, loss, episode, level.arena, config),
+        },
+      };
+    }),
+  clearGhosts: () =>
+    set((state) => {
+      const level = getLevelByNumber(state.activeLevelId);
+      return { ghostsByLevel: { ...state.ghostsByLevel, [level.id]: [] } };
+    }),
   setActiveLevelId: async (activeLevelId) => {
+    if (activeLevelId > get().unlockedUpToLevel) return;
     const level = getLevelByNumber(activeLevelId);
     trackAnalyticsEvent('level_start', { levelId: level.id, levelNumber: activeLevelId });
     const untunedParams = getUntunedParametersForLevel(activeLevelId);
@@ -123,6 +219,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({
         starsByLevel: nextStarsMap,
         unlockedUpToLevel: nextUnlocked,
+        lastCompletion: {
+          levelNumber: level.levelNumber,
+          stars,
+          finalLoss: effectiveLoss,
+          targetLoss: level.targetLoss,
+          neuronsUsed,
+          idealNeurons: level.idealHiddenNeurons,
+        },
       });
 
       trackAnalyticsEvent('level_complete', {

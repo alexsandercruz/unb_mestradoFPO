@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivationFunction,
-  NetworkParameters,
-  NetworkTopology,
-} from '../../core/nn-core';
+import { ActivationFunction, NetworkParameters, NetworkTopology } from '../../core/nn-core';
 import {
   ArenaMapConfig,
   DEFAULT_ARENA_MAP,
@@ -13,6 +9,9 @@ import {
 } from '../../core/simulation';
 import { getDictionary, Locale } from '../../i18n';
 import { PlaybackSpeed } from './index';
+import { GhostRun } from '../../core/ghosts';
+import { GhostLayer } from './GhostTrails';
+import { GhostFilter, describeChanges, describeGhost, ghostColor, ghostLabel } from './ghostFormat';
 
 export interface ArenaViewProps {
   locale: Locale;
@@ -23,6 +22,9 @@ export interface ArenaViewProps {
   useBias: boolean;
   arenaMap?: ArenaMapConfig;
   onEpisodeComplete?: (result: SimulationEpisodeResult) => void;
+  /** Trajetórias de morte de tentativas anteriores e de épocas do treino. */
+  ghosts?: GhostRun[];
+  onClearGhosts?: () => void;
 }
 
 export function ArenaView({
@@ -34,6 +36,8 @@ export function ArenaView({
   useBias,
   arenaMap = DEFAULT_ARENA_MAP,
   onEpisodeComplete,
+  ghosts = [],
+  onClearGhosts,
 }: ArenaViewProps): React.JSX.Element {
   const t = getDictionary(locale);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
@@ -43,6 +47,36 @@ export function ArenaView({
     'idle',
   );
   const pixiHostRef = useRef<HTMLDivElement | null>(null);
+  const liveRunRef = useRef<boolean>(false);
+  const [showGhosts, setShowGhosts] = useState<boolean>(true);
+  const [ghostFilter, setGhostFilter] = useState<GhostFilter>('all');
+  const [highlightedGhost, setHighlightedGhost] = useState<string | null>(null);
+  const [ghostTick, setGhostTick] = useState<number | null>(null);
+
+  const visibleGhosts = useMemo(
+    () => (ghostFilter === 'all' ? ghosts : ghosts.filter((g) => g.source === ghostFilter)),
+    [ghosts, ghostFilter],
+  );
+  const isGateMode = arenaMap.mode === 'logic_gate_and_or' || arenaMap.mode === 'xor_gate';
+
+  // Reprodução simultânea de todas as trajetórias (estilo "Super Meat Boy")
+  useEffect(() => {
+    if (ghostTick === null) return;
+    const maxLen = visibleGhosts.reduce((m, g) => Math.max(m, g.points.length), 0);
+    const intervalMs = Math.max(8, Math.round(1000 / (30 * speed)));
+    const timer = setInterval(() => {
+      setGhostTick((prev) => {
+        if (prev === null) return null;
+        if (prev + 1 >= maxLen) {
+          clearInterval(timer);
+          return null;
+        }
+        return prev + 1;
+      });
+    }, intervalMs);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ghostTick === null, speed, visibleGhosts]);
 
   // Calcula um episódio inicial para pré-visualização da posição inicial e sensores
   const previewEpisode = useMemo(() => {
@@ -113,9 +147,6 @@ export function ArenaView({
         if (prev + 1 >= lastEpisode.frames.length) {
           clearInterval(timer);
           setPlaybackMode('finished');
-          if (playbackMode === 'running') {
-            onEpisodeComplete?.(lastEpisode);
-          }
           return lastEpisode.frames.length - 1;
         }
         return prev + 1;
@@ -123,7 +154,16 @@ export function ArenaView({
     }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [playbackMode, speed, lastEpisode, onEpisodeComplete]);
+  }, [playbackMode, speed, lastEpisode]);
+
+  // Notifica o fim de uma execução real (não de replay) uma única vez, fora do
+  // atualizador de estado (que o React StrictMode executa duas vezes).
+  useEffect(() => {
+    if (playbackMode !== 'finished' || !liveRunRef.current || !lastEpisode) return;
+    liveRunRef.current = false;
+    onEpisodeComplete?.(lastEpisode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playbackMode, lastEpisode]);
 
   const handleRunArena = () => {
     const episode = runSimulationEpisode({
@@ -135,6 +175,7 @@ export function ArenaView({
       useBias,
       arena: arenaMap,
     });
+    liveRunRef.current = true;
     setLastEpisode(episode);
     setFrameIndex(0);
     setPlaybackMode('running');
@@ -145,6 +186,7 @@ export function ArenaView({
       handleRunArena();
       return;
     }
+    liveRunRef.current = false;
     setFrameIndex(0);
     setPlaybackMode('replay');
   };
@@ -225,10 +267,7 @@ export function ArenaView({
               .replace('{total}', String(activeEpisode.frames.length))}
           </span>
           <span className="metric-badge target" data-testid="arena-reward-counter">
-            {t.arena.rewardLabel.replace(
-              '{reward}',
-              String(currentFrame?.cumulativeReward ?? 0),
-            )}
+            {t.arena.rewardLabel.replace('{reward}', String(currentFrame?.cumulativeReward ?? 0))}
           </span>
         </div>
       </div>
@@ -247,21 +286,18 @@ export function ArenaView({
           aria-label={t.arena.title}
         >
           {/* Grade de fundo e piso */}
-          <rect
-            x={0}
-            y={0}
-            width={arenaMap.width}
-            height={arenaMap.height}
-            fill="#090f1d"
-          />
-          <line
-            x1={0}
-            y1={195}
-            x2={arenaMap.width}
-            y2={195}
-            stroke="#334155"
-            strokeWidth={3}
-          />
+          <rect x={0} y={0} width={arenaMap.width} height={arenaMap.height} fill="#090f1d" />
+          <line x1={0} y1={195} x2={arenaMap.width} y2={195} stroke="#334155" strokeWidth={3} />
+
+          {/* Trajetórias de morte (tentativas anteriores e épocas do treino) */}
+          {showGhosts && visibleGhosts.length > 0 && (
+            <GhostLayer
+              ghosts={visibleGhosts}
+              allGhosts={ghosts}
+              highlightedId={highlightedGhost}
+              playTick={ghostTick}
+            />
+          )}
 
           {/* Trilha dos frames percorridos no episódio */}
           {activeEpisode.frames.slice(0, frameIndex + 1).map((f) => (
@@ -386,6 +422,101 @@ export function ArenaView({
         </svg>
       </div>
 
+      {/* Painel das Trajetórias de Morte */}
+      <div className="inspector-box ghost-panel" data-testid="ghost-panel">
+        <div className="editor-header-row">
+          <h3>{t.ghosts.title}</h3>
+          <div className="toolbar-actions">
+            <label className="bias-checkbox-label">
+              <input
+                type="checkbox"
+                checked={showGhosts}
+                data-testid="ghost-toggle"
+                onChange={(e) => setShowGhosts(e.target.checked)}
+              />
+              <span>{t.ghosts.show}</span>
+            </label>
+            <button
+              type="button"
+              className="secondary-btn"
+              data-testid="ghost-play-all-btn"
+              disabled={visibleGhosts.length === 0 || !showGhosts}
+              onClick={() => setGhostTick((prev) => (prev === null ? 0 : null))}
+            >
+              {ghostTick === null ? `▶ ${t.ghosts.playAll}` : `⏹ ${t.ghosts.stop}`}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              data-testid="ghost-clear-btn"
+              disabled={ghosts.length === 0}
+              onClick={() => {
+                setGhostTick(null);
+                setHighlightedGhost(null);
+                onClearGhosts?.();
+              }}
+            >
+              🗑 {t.ghosts.clear}
+            </button>
+          </div>
+        </div>
+        <p className="editor-instructions">{t.ghosts.intro}</p>
+        <div className="speed-controls" role="group" aria-label={t.ghosts.title}>
+          {(
+            [
+              ['all', t.ghosts.filterAll],
+              ['attempt', t.ghosts.filterAttempts],
+              ['training', t.ghosts.filterTraining],
+            ] as [GhostFilter, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`palette-btn ${ghostFilter === id ? 'active' : ''}`}
+              aria-pressed={ghostFilter === id}
+              data-testid={`ghost-filter-${id}`}
+              onClick={() => setGhostFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {visibleGhosts.length === 0 ? (
+          <p className="editor-instructions" data-testid="ghost-empty">
+            {t.ghosts.empty}
+          </p>
+        ) : (
+          <ul className="ghost-legend" data-testid="ghost-legend">
+            {visibleGhosts.map((g) => {
+              const changes = describeChanges(g, t);
+              return (
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    className={`ghost-legend-row ${highlightedGhost === g.id ? 'active' : ''}`}
+                    data-testid={`ghost-legend-${g.id}`}
+                    aria-pressed={highlightedGhost === g.id}
+                    onMouseEnter={() => setHighlightedGhost(g.id)}
+                    onMouseLeave={() => setHighlightedGhost(null)}
+                    onFocus={() => setHighlightedGhost(g.id)}
+                    onBlur={() => setHighlightedGhost(null)}
+                  >
+                    <span
+                      className={`ghost-swatch ${g.source === 'attempt' ? 'dashed' : ''}`}
+                      style={{ borderColor: ghostColor(g, ghosts) }}
+                      aria-hidden="true"
+                    />
+                    <strong>{ghostLabel(g, t)}</strong>
+                    <span>{describeGhost(g, t, isGateMode)}</span>
+                    {changes && <em className="ghost-changes">{changes}</em>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
       {/* Telemetria de Sensores e Ações do Tick Atual */}
       <div className="editor-bottom-grid">
         <div className="inspector-box">
@@ -412,4 +543,3 @@ export function ArenaView({
     </section>
   );
 }
-
