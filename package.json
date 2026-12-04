@@ -14,6 +14,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "percursos": "node scripts/01-gerar-percursos.mjs",
+    "percursos:check": "node scripts/01-gerar-percursos.mjs --check",
+    "reproduzir": "vitest run --config scripts/vitest.config.ts",
     "firebase:login": "npx --yes firebase-tools login",
     "deploy:hosting": "npm run build && npx --yes firebase-tools deploy --only hosting",
     "deploy:all": "npm run build && npx --yes firebase-tools deploy --only hosting,firestore:rules"

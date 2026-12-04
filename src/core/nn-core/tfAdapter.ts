@@ -1,3 +1,22 @@
+/**
+ * Treino da rede do jogador (retropropagação).
+ *
+ * O que é implementado aqui, à mão, em TypeScript:
+ *   - passo para frente (via forwardPass de ./index);
+ *   - cálculo dos deltas e gradientes (regra da cadeia) para qualquer grafo
+ *     acíclico de links montado no editor;
+ *   - atualização com momento: v ← 0,8·v − η_ef·ḡ;  w ← w + v, com
+ *     η_ef = min(3; 5·taxa de aprendizado) e ḡ = gradiente médio do lote completo.
+ *
+ * O que vem pronto do TensorFlow.js (@tensorflow/tfjs 4.22):
+ *   - tf.setBackend('cpu'): backend determinístico e sem GPU;
+ *   - tf.losses.meanSquaredError: só o VALOR da perda (MSE) exibido no gráfico;
+ *   - tf.sequential / tf.layers.dense: só em convertTopologyToTfModel, que
+ *     converte a rede para um modelo TF.js e é usada apenas nos testes
+ *     (src/__tests__/nn-core.test.ts), não pelo jogo.
+ * trainTopologyWithTfjs é só um laço assíncrono sobre runBackpropEpoch (testes).
+ * Nenhum otimizador ou autodiferenciação do TF.js é usado no treino do jogo.
+ */
 import * as tf from '@tensorflow/tfjs';
 import {
   ActivationFunction,
@@ -32,9 +51,7 @@ export interface TrainRunResult {
   parameters: NetworkParameters;
 }
 
-function mapTfActivation(
-  activation: ActivationFunction,
-): 'sigmoid' | 'relu' | 'tanh' | 'linear' {
+function mapTfActivation(activation: ActivationFunction): 'sigmoid' | 'relu' | 'tanh' | 'linear' {
   switch (activation) {
     case 'step':
     case 'sigmoid':
@@ -139,8 +156,13 @@ export function runBackpropEpoch(
     vBiases: Record<string, number>;
   },
 ): { nextParams: NetworkParameters; loss: number } {
-  const { learningRate, activation, useBias } = hyperparams;
-  const outputActivation: ActivationFunction = activation === 'step' ? 'sigmoid' : 'sigmoid';
+  const { learningRate, useBias } = hyperparams;
+  // A saída é SEMPRE treinada com sigmoide, qualquer que seja a ativação escolhida:
+  // o degrau não tem derivada útil e a sigmoide mantém a saída em (0, 1), a mesma
+  // faixa dos alvos do dataset. Na arena, a rede é avaliada com a ativação da fase
+  // (limitação documentada no README, seção 10). As camadas ocultas usam
+  // hyperparams.activation (ver effectiveTopology abaixo).
+  const outputActivation: ActivationFunction = 'sigmoid';
 
   const gradWeights: Record<string, number> = {};
   const gradBiases: Record<string, number> = {};
@@ -195,11 +217,7 @@ export function runBackpropEpoch(
       targetRow.push(target);
 
       const error = pred - target;
-      const deriv = evaluateActivationDerivative(
-        neuron?.weightedSum ?? 0,
-        pred,
-        outputActivation,
-      );
+      const deriv = evaluateActivationDerivative(neuron?.weightedSum ?? 0, pred, outputActivation);
       deltas[outId] = error * deriv;
     });
 

@@ -1,0 +1,461 @@
+{
+  "rows": [
+    {
+      "fase": 1,
+      "condicao": "pesos iniciais (sem treino)",
+      "epocas": 0,
+      "perda": 0.3483,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 6,
+      "estrelas": 0,
+      "assinatura": "42:collision:30:219:180:19"
+    },
+    {
+      "fase": 1,
+      "condicao": "pesos de referência",
+      "epocas": 0,
+      "perda": 0.0039,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:499:2939.2:180:598"
+    },
+    {
+      "fase": 1,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 10,
+      "perda": 0.1466,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 1,
+      "assinatura": "42:success:499:2939.2:180:598"
+    },
+    {
+      "fase": 1,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 50,
+      "perda": 0.0323,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:499:2939.2:180:598"
+    },
+    {
+      "fase": 1,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 180,
+      "perda": 0.0111,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:499:2939.2:180:598"
+    },
+    {
+      "fase": 1,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 500,
+      "perda": 0.0044,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:499:2939.2:180:598"
+    },
+    {
+      "fase": 2,
+      "condicao": "pesos iniciais (sem treino)",
+      "epocas": 0,
+      "perda": 0.1911,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 2,
+      "condicao": "pesos de referência",
+      "epocas": 0,
+      "perda": 0.0064,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:477:2811.6:180:576"
+    },
+    {
+      "fase": 2,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 10,
+      "perda": 0.102,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 2,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 50,
+      "perda": 0.0181,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:477:2811.6:180:576"
+    },
+    {
+      "fase": 2,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 180,
+      "perda": 0.0042,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:477:2811.6:180:576"
+    },
+    {
+      "fase": 2,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 500,
+      "perda": 0.0014,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:477:2811.6:180:576"
+    },
+    {
+      "fase": 3,
+      "condicao": "pesos iniciais (sem treino)",
+      "epocas": 0,
+      "perda": 0.2398,
+      "desfecho": "collision",
+      "causa": "corridor_wall",
+      "progresso": 2,
+      "estrelas": 0,
+      "assinatura": "42:collision:16:85.71:197.7:0"
+    },
+    {
+      "fase": 3,
+      "condicao": "pesos de referência",
+      "epocas": 0,
+      "perda": 0.0614,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 1,
+      "assinatura": "42:success:441:2539.93:111.68:540"
+    },
+    {
+      "fase": 3,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 10,
+      "perda": 0.1634,
+      "desfecho": "collision",
+      "causa": "corridor_wall",
+      "progresso": 2,
+      "estrelas": 0,
+      "assinatura": "42:collision:16:84.95:197.87:0"
+    },
+    {
+      "fase": 3,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 50,
+      "perda": 0.1529,
+      "desfecho": "collision",
+      "causa": "corridor_wall",
+      "progresso": 2,
+      "estrelas": 0,
+      "assinatura": "42:collision:16:86.94:197.78:0"
+    },
+    {
+      "fase": 3,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 180,
+      "perda": 0.0038,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:441:2540.21:112.15:540"
+    },
+    {
+      "fase": 3,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 500,
+      "perda": 0.0007,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:441:2539.27:111.62:540"
+    },
+    {
+      "fase": 4,
+      "condicao": "pesos iniciais (sem treino)",
+      "epocas": 0,
+      "perda": 0.4616,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 4,
+      "condicao": "pesos de referência",
+      "epocas": 0,
+      "perda": 0.4987,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 1,
+      "assinatura": "42:success:477:2811.6:180:576"
+    },
+    {
+      "fase": 4,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 10,
+      "perda": 0.2504,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 4,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 50,
+      "perda": 0.2499,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 4,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 180,
+      "perda": 0.1313,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 4,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 500,
+      "perda": 0.1297,
+      "desfecho": "collision",
+      "causa": "wall",
+      "progresso": 7,
+      "estrelas": 0,
+      "assinatura": "42:collision:34:242.2:180:23"
+    },
+    {
+      "fase": 5,
+      "condicao": "pesos iniciais (sem treino)",
+      "epocas": 0,
+      "perda": 0.7863,
+      "desfecho": "timeout",
+      "causa": "-",
+      "progresso": 0,
+      "estrelas": 0,
+      "assinatura": "42:timeout:560:56.53:183.56:560"
+    },
+    {
+      "fase": 5,
+      "condicao": "pesos de referência",
+      "epocas": 0,
+      "perda": 1.3318,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 1,
+      "assinatura": "42:success:445:2585.63:151.63:544"
+    },
+    {
+      "fase": 5,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 10,
+      "perda": 0.1542,
+      "desfecho": "collision",
+      "causa": "saw",
+      "progresso": 22,
+      "estrelas": 0,
+      "assinatura": "42:collision:96:593:115.99:80"
+    },
+    {
+      "fase": 5,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 50,
+      "perda": 0.0152,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:447:2588.01:145.66:546"
+    },
+    {
+      "fase": 5,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 180,
+      "perda": 0.0014,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:444:2586.44:146.35:543"
+    },
+    {
+      "fase": 5,
+      "condicao": "treino a partir dos pesos iniciais",
+      "epocas": 500,
+      "perda": 0.0003,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:445:2590.25:147.22:544"
+    },
+    {
+      "fase": 4,
+      "condicao": "treino após \"sortear pesos\" (deterministic, semente 42)",
+      "epocas": 180,
+      "perda": 0.0015,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100,
+      "estrelas": 3,
+      "assinatura": "42:success:477:2811.6:180:576"
+    }
+  ],
+  "sweep": [
+    {
+      "theta": 0.05,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 6
+    },
+    {
+      "theta": 0.1,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 6
+    },
+    {
+      "theta": 0.15,
+      "desfecho": "collision",
+      "causa": "spike",
+      "progresso": 33
+    },
+    {
+      "theta": 0.2,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.25,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.3,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.35,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.4,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.45,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.5,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.55,
+      "desfecho": "success",
+      "causa": "-",
+      "progresso": 100
+    },
+    {
+      "theta": 0.6,
+      "desfecho": "collision",
+      "causa": "pit",
+      "progresso": 40
+    },
+    {
+      "theta": 0.65,
+      "desfecho": "collision",
+      "causa": "spike",
+      "progresso": 14
+    },
+    {
+      "theta": 0.7,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 5
+    },
+    {
+      "theta": 0.75,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 5
+    },
+    {
+      "theta": 0.8,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 5
+    },
+    {
+      "theta": 0.85,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 5
+    },
+    {
+      "theta": 0.9,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 5
+    },
+    {
+      "theta": 0.95,
+      "desfecho": "collision",
+      "causa": "box",
+      "progresso": 5
+    }
+  ]
+}

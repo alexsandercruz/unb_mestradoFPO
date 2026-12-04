@@ -1,3 +1,4 @@
+/** Pontuação de 0 a 3 estrelas de uma fase (regras no README, seção 1). */
 export interface StarInput {
   completed: boolean;
   finalLoss: number;
@@ -7,7 +8,7 @@ export interface StarInput {
 }
 
 /**
- * Calcula de 0 a 3 estrelas conforme a Seção 3 do SDD:
+ * Calcula de 0 a 3 estrelas:
  * - 1 estrela: desafio superado na arena;
  * - 2 estrelas: desafio superado + loss <= meta da fase;
  * - 3 estrelas: 2 estrelas + usando no máximo o número ideal de neurônios.

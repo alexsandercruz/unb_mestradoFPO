@@ -1,3 +1,9 @@
+/**
+ * "Fantasmas" (trajetórias de morte): registra as tentativas na arena e os
+ * retratos do treino em épocas-chave, com a causa da morte, o progresso no
+ * percurso e o que mudou na rede desde a tentativa anterior. Lógica pura,
+ * sem React; desenhada por src/features/arena/GhostTrails.tsx.
+ */
 import {
   ActivationFunction,
   NetworkParameters,

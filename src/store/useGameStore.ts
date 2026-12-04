@@ -1,3 +1,9 @@
+/**
+ * Estado global do jogo (Zustand): tela atual (mapa, conceito, fase, resultado),
+ * fase ativa e desbloqueio, topologia e pesos da rede, hiperparâmetros, último
+ * episódio na arena, estrelas e fantasmas por fase. Ao vencer a arena, calcula as
+ * estrelas (src/core/scoring) e desbloqueia a fase seguinte.
+ */
 import { create } from 'zustand';
 import { Locale } from '../i18n';
 import { trackAnalyticsEvent } from '../services/firebase';
@@ -212,10 +218,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         ...state.starsByLevel,
         [level.id]: bestStars,
       };
-      const nextUnlocked = Math.min(
-        5,
-        Math.max(state.unlockedUpToLevel, level.levelNumber + 1),
-      );
+      const nextUnlocked = Math.min(5, Math.max(state.unlockedUpToLevel, level.levelNumber + 1));
       set({
         starsByLevel: nextStarsMap,
         unlockedUpToLevel: nextUnlocked,
@@ -274,9 +277,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const level = getLevelByNumber(state.activeLevelId);
       const nextTopology = {
         ...state.topology,
-        hidden: state.topology.hidden.map((layer) =>
-          layer.map((n) => ({ ...n, activation })),
-        ),
+        hidden: state.topology.hidden.map((layer) => layer.map((n) => ({ ...n, activation }))),
       };
       const nextLoss = evaluateDatasetLoss(nextTopology, state.parameters, level.dataset, {
         useBias: state.useBias,

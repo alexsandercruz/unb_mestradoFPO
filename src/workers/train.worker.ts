@@ -1,3 +1,9 @@
+/**
+ * Web Worker de treino: executa runBackpropEpoch (src/core/nn-core/tfAdapter.ts)
+ * uma época por vez fora da thread da interface, enviando EPOCH_UPDATE a cada
+ * época e respondendo a PAUSE / RESUME / RESET. O estado do momento é mantido
+ * entre pausas, então pausar e retomar dá o mesmo resultado que treinar direto.
+ */
 import type {
   DatasetSample,
   NetworkParameters,

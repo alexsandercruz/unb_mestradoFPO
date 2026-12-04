@@ -1,3 +1,13 @@
+/**
+ * Simulação determinística da arena (30 ticks/s, semente 42).
+ *
+ * - runJumpEpisode (Fases 1, 2 e 4): o robô corre para a direita e a rede decide a
+ *   cada tick se pula; armadilhas de chão matam no chão, lasers de teto matam no ar.
+ * - runSteeringEpisode (Fases 3 e 5): a rede escolhe andar/virar; a curva é
+ *   proporcional à diferença entre as saídas turn_right e turn_left.
+ * A simulação não depende da renderização: a mesma função gera a animação, os
+ * fantasmas e os resultados do script 02. Constantes: README, seção 5.
+ */
 import {
   ActivationFunction,
   NetworkParameters,

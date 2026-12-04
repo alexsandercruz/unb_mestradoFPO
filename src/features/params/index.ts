@@ -1,3 +1,8 @@
+/**
+ * Controle do treino na interface: TrainingSessionController cria o Web Worker de treino
+ * e repassa as mensagens de época; isLossPlateau detecta perda parada acima da
+ * meta (60 épocas) para sugerir "Sortear pesos e treinar".
+ */
 import {
   DatasetSample,
   NetworkParameters,

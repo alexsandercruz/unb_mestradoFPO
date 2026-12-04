@@ -1,3 +1,15 @@
+/**
+ * Núcleo da rede neural (TypeScript puro, sem dependências).
+ *
+ * - Tipos da topologia montada no editor (entradas, camadas ocultas, saídas, links).
+ * - createSeededRng: gerador Mulberry32 (semente padrão 42) usado na inicialização.
+ * - evaluateActivation / evaluateActivationDerivative: step, sigmoid, relu, tanh.
+ * - initializeNetworkParameters: estratégias deterministic, random, xavier, zeros.
+ * - forwardPass: z = Σ w·a + b e a = f(z), em ordem topológica; usado igualmente
+ *   pelo treino, pela arena e pelo inspetor do editor.
+ * - evaluateDatasetLoss: MSE dos pesos atuais sobre o dataset da fase.
+ * Fórmulas e constantes: README, seções 4 e 6.
+ */
 export type ActivationFunction = 'step' | 'sigmoid' | 'relu' | 'tanh';
 
 export type WeightInitStrategy = 'deterministic' | 'random' | 'zeros' | 'xavier';

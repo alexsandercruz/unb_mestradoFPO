@@ -1,3 +1,8 @@
+/**
+ * Acesso às fases e aos pesos de partida: getUntunedParametersForLevel (pesos
+ * iniciais "não ajustados", que não vencem nenhuma fase) e
+ * getIdealParametersForLevel (pesos de referência, usados nos testes e no script 02).
+ */
 import { NetworkParameters } from '../../core/nn-core';
 import { LEVELS, LevelDefinition, getLevelById, getLevelByNumber } from '../../levels';
 
